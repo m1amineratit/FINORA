@@ -18,9 +18,9 @@ test('fixed, essential and discretionary expenses are exhaustive without double 
   assert.equal(P.categories.coffee.change,30.91);assert.ok(P.patterns.every(p=>p.severity==='discovery'));
 });
 test('provider input contains only relevant aggregate facts and no transaction evidence or identity',()=>{
-  const input=Q.contentInput(P),json=JSON.stringify(input);assert.deepEqual(Object.keys(input.category_totals),['coffee','delivery','restaurants']);
+  const input=Q.contentInput(P),json=JSON.stringify(input);assert.deepEqual(Object.keys(input.categories),['coffee','delivery','restaurants']);
   for(const forbidden of ['Adam','Hassan','Starbucks','4821','6384','aug-','merchant','evidenceIds','transactions','customer','account'])assert.equal(json.includes(forbidden),false,forbidden);
-  assert.equal(input.category_totals.coffee,48700);assert.equal(input.amount_unit,'fils');
+  assert.equal(input.categories.coffee.amount,487);assert.equal(input.currency,'AED');
 });
 test('untrusted personalization cannot alter answers or invent transaction evidence',async()=>{
   const candidate={source:'live',questions:questions.map(q=>({id:q.id,title:q.title,question:q.question,choices:q.choices,actual_value:q.actual,learning_point:q.learning,evidenceIds:['invented']}))};
@@ -29,24 +29,26 @@ test('untrusted personalization cannot alter answers or invent transaction evide
   const fallback=await Q.personalize(P,async()=>candidate);assert.equal(fallback.source,'demo');assert.equal(fallback.fallback,true);assert.equal(fallback.questions[0].actual,48700);
   const offline=await Q.personalize(P);assert.equal(offline.source,'demo');
 });
-test('every valid guess earns the same points regardless of correctness or cost',()=>{
-  for(const choice of questions[0].choices){const s=Q.fresh();const result=Q.applyEvent(s,{event:'question_answered',question_id:questions[0].id,answer:choice},questions);assert.equal(result.points,20);assert.equal(s.points,1260);}
+test('every valid guess earns the same XP regardless of correctness or cost',()=>{
+  for(const choice of questions[0].choices){const s=Q.fresh();const result=Q.applyEvent(s,{event:'question_answered',question_id:questions[0].id,answer:choice},questions);assert.equal(result.xp,25);assert.equal(s.xp,1265);}
 });
 test('out-of-order, forged, repeated and incomplete events cannot create rewards',()=>{
   const s=Q.fresh();assert.equal(Q.applyEvent(s,{event:'learning_card_viewed',question_id:questions[0].id},questions).ok,false);
   assert.equal(Q.applyEvent(s,{event:'question_answered',question_id:questions[0].id,answer:1},questions).ok,false);
   assert.equal(Q.applyEvent(s,{event:'reward_earned',points:99999},questions).ok,false);
   assert.equal(Q.applyEvent(s,{event:'quest_completed'},questions).ok,false);
-  const event={event:'question_answered',question_id:questions[0].id,answer:25000};Q.applyEvent(s,event,questions);assert.equal(Q.applyEvent(s,event,questions).ok,false);assert.equal(s.points,1260);
+  const event={event:'question_answered',question_id:questions[0].id,answer:25000};Q.applyEvent(s,event,questions);assert.equal(Q.applyEvent(s,event,questions).ok,false);assert.equal(s.xp,1265);
 });
-test('complete quest pays exactly 120 points once and survives restore',()=>{
+test('complete quest earns exactly 170 XP once and survives restore',()=>{
   const s=Q.fresh();for(const q of questions){Q.applyEvent(s,{event:'question_answered',question_id:q.id,answer:q.choices[0]},questions);Q.applyEvent(s,{event:'learning_card_viewed',question_id:q.id},questions);}
-  assert.equal(Q.applyEvent(s,{event:'quest_completed'},questions).ok,true);assert.equal(s.points,1360);assert.equal(s.xp,770);
-  const loaded=Q.restore(JSON.parse(JSON.stringify(s)));assert.equal(loaded.completed,true);assert.equal(Q.applyEvent(loaded,{event:'quest_completed'},questions).ok,false);assert.equal(loaded.points,1360);
+  assert.equal(Q.applyEvent(s,{event:'quest_completed'},questions).ok,true);assert.equal(s.xp,1410);
+  const loaded=Q.restore(JSON.parse(JSON.stringify(s)));assert.equal(loaded.completed,true);assert.equal(Q.applyEvent(loaded,{event:'quest_completed'},questions).ok,false);assert.equal(loaded.xp,1410);
 });
-test('demo reward redemption deducts points once without touching the ledger',()=>{
-  const before=JSON.stringify(D),s=Q.fresh();assert.ok(Q.redeem(s,'vox').ok);assert.equal(s.points,740);assert.equal(Q.redeem(s,'vox').ok,false);assert.equal(Q.redeem(s,'noon').ok,false);assert.equal(JSON.stringify(D),before);
+test('demo coupons depend on completion, never spend XP or change the ledger',()=>{
+  const before=JSON.stringify(D),s=Q.fresh();assert.equal(Q.redeem(s,'quest-discovery').ok,false);assert.ok(Q.redeem(s,'card-dining').ok);assert.equal(s.xp,1240);assert.equal(Q.redeem(s,'card-dining').ok,false);Q.applyEvent(s,{event:'question_answered',question_id:questions[0].id,answer:questions[0].choices[0]},questions);Q.applyEvent(s,{event:'learning_card_viewed',question_id:questions[0].id},questions);assert.ok(Q.redeem(s,'quest-discovery').ok);assert.equal(s.xp,1280);assert.equal(Q.redeem(s,'quest-path').ok,false);assert.equal(Q.eligible(s,Q.rewardCatalog[0],'2027-01-01'),false);assert.equal(JSON.stringify(D),before);
 });
 test('game contract carries exact banking totals separately from map code',()=>{
-  const c=Q.context(D,P,{source:'demo',questions},Q.fresh(),'test-session');assert.equal(c.version,1);assert.equal(c.amount_unit,'fils');assert.equal(c.financial_state.expenses,922700);assert.equal(c.player.points,1240);assert.equal(c.transactions.length,47);assert.equal(c.categories.coffee.amount,48700);assert.equal(c.financial_state.savings_balance,382000);
+  const c=Q.context(D,P,{source:'demo',questions},Q.fresh(),'test-session');assert.equal(c.version,1);assert.equal(c.amount_unit,'fils');assert.equal(c.financial_state.expenses,922700);assert.equal(c.player.xp,1240);assert.equal(c.transactions.length,47);assert.equal(c.categories.coffee.amount,48700);assert.equal(c.financial_state.savings_balance,382000);
 });
+
+test('legacy saves preserve discoveries and migrate XP without buying benefits',()=>{const old={...Q.fresh(),version:1,xp:600,points:900,redemptions:[{id:'vox',code:'old'}]};const next=Q.restore(old);assert.equal(next.xp,1240);assert.equal(next.version,2);assert.equal(next.points,undefined);assert.equal(next.legacyRedemptions.length,1);assert.equal(next.redemptions.length,0);assert.equal(Q.restore(next).xp,1240);});

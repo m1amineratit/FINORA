@@ -8,11 +8,11 @@ An independent hackathon concept inspired by Commercial Bank International UAE. 
 
 ## Run
 
-Requires Node.js 18 or later. No dependencies need to be installed.
+Requires Node.js 22.13 or later (local SQLite cache). Run npm install to install the migration tools.
 
 - `npm start` (or `node server.cjs`): open http://localhost:4173.
-- `npm test` (or `node --test tests/*.test.cjs`): 29 financial and game checks.
-- `npm run build` (or `node build.cjs`): generate the deployable `dist/` folder and complete source ZIP.
+- `npm test` (or `node --test tests/*.test.cjs`): 40 financial, game, privacy, cache and failure checks.
+- `npm run build` (or `node build.cjs`): generate the deployable `dist/client` and `dist/server` folders and complete source ZIP.
 - On Windows PowerShell, use `npm.cmd` if the system blocks `npm.ps1`.
 
 Use a local HTTP server for the banking-to-game messaging flow. The original standalone game is available at `/town.html`.
@@ -23,10 +23,10 @@ Use a local HTTP server for the banking-to-game messaging flow. The original sta
 2. Visit the original Coffee Shop and make a prediction.
 3. Discover the AED 487 total; inspect all 17 supporting transactions.
 4. Choose **I see the pattern**, then **Next discovery** to visit delivery and restaurant questions.
-5. Finish the quest to earn a total of 120 Quest Points.
+5. Finish the quest to earn 170 Quest XP, plus 5 XP for each first area visit.
 6. Explore Rewards and redeem an illustrative demo voucher.
 
-Correct and incorrect guesses earn the same points. Completing the same quest again cannot duplicate rewards. More → Settings → Reset demo progress restores the starting state for another presentation.
+Correct and incorrect guesses earn the same XP. Completing the same quest again cannot duplicate rewards. More → Settings → Reset demo progress restores the starting state for another presentation.
 
 ## Fictional financial data
 
@@ -55,33 +55,56 @@ All money uses integer fils. Shares, savings rate (23.11%), utilization (34.2%),
 - Payment previews ending in **Demo mode — transactions are disabled**. No balance mutation.
 - Original game map, buildings, movement, paths and illustrated style retained.
 - Separate, versioned game-context interface and validated same-origin event messaging.
-- Three personalized demo discoveries, evidence lists, explanations, progress, XP, points and an awareness badge.
-- Illustrative VOX, Careem, Costa and Noon rewards; local demo redemption without official partnership claims.
+- Three personalized discoveries with deterministic fallback lessons, evidence lists, explanations, progress, XP and an awareness badge.
+- Separate bank loyalty categories, mock eligible card offers, and completion-based Money Quest unlocks. XP has no monetary value and is never spent on coupons.
 - Privacy, approved-field preview, why-this-quest explanations, profile, settings, loan empty state, support information and downloadable fictional statements.
 - Source ZIP generated on every build from an explicit source allowlist.
 
-## Personalization mode
+## Backend personalization
 
-The user selected **demo lessons for now**. No live AI calls are made. The interface states this explicitly.
+The browser calls GET /api/money-quest. The server analyzes the existing bank-data.js ledger with bank-engine.js, builds the exact QuestEngine.contentInput allowlist, and calls OpenAI Responses once for all three existing discovery packs. There is no duplicate banking dataset. No client prompt, context, hash, category or account identifier is accepted.
 
-The optional provider interface receives only relevant category totals, counts and comparisons. Structured response validation prevents altered answers/choices and always attaches engine-owned evidence and factual explanations. Invalid responses fall back to demo content. A real generative provider is not configured or deployed; it would require a server-side integration, credentials and further narrative validation.
+Configure OPENAI_API_KEY as a **server-side secret**, and OPENAI_MODEL as gpt-6-luna. Neither value is bundled into client assets. Local development reads environment variables from the process; no key or .env file is included in the download. Hosting uses a Worker and a D1 DB binding. Local development uses .local/ai-cache.sqlite, excluded from Git and archives.
+
+The summary contains AED category totals/counts/comparisons, income, expenses, surplus, savings rate, utilization, recurring aggregates and neutral detected patterns. Identity, account/card details, merchant names, individual transactions and evidence IDs never reach OpenAI. The Privacy page previews this exact allowlist. Income shares and surplus provide context; high spending is not labeled bad.
+
+Responses uses strict JSON Schema, store:false and a bounded output budget. The model creates short questions, an MCQ, learning card, message, mission, explanation and next topic. It cannot introduce financial numbers. The only numeric echo accepted is an exact verified count-and-category phrase. Instead, a literal {{fact}} placeholder is replaced with the backend's verified category count and total. Unknown keys, placeholders, unverified numeric literals (including Unicode numbers), common spelled-out numbers, invalid choices and markup are rejected. Financial answers, choices and evidence remain engine-owned. This deliberately limits narrative financial claims; it is not a financial-advice service.
+
+A SHA-256 fingerprint covers only aggregate context, model and content-contract version. Unchanged ready content is reused indefinitely and revalidated on every read. D1 stores the raw validated wording, not transactions or credentials. An atomic SQL lease prevents duplicate concurrent generation. Pending requests receive playable fallback lessons. Failures wait an hour before another attempt; at most three attempts per fingerprint are allowed. There is no public cache-reset or arbitrary-generation endpoint. A changed context/model/contract produces a new fingerprint. Once exhausted, operator intervention or a legitimate version/context change is required.
+
+Network errors, missing credentials/cache, rate limits, quota exhaustion, malformed JSON and validation failures all preserve the existing game with clearly labeled deterministic fallback content. The extra learning MCQ earns no accuracy-based reward.
+
+Schema changes are generated with npx drizzle-kit generate. Sites applies the checked-in migration during deployment; the Worker never creates production tables at runtime. The local server applies the same migration to its private SQLite file.
+
+Official API references: [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [model catalogue](https://developers.openai.com/api/docs/models).
 
 ## Module layout
 
 - `bank-data.js`: 48 fictional transactions, account snapshots, previous-month aggregate.
 - `bank-engine.js`: arithmetic, reconciliation, patterns, evidence, aggregate privacy allowlist.
-- `quest-engine.js`: structured content, provider boundary, game contract, event validation, rewards and save restoration.
+- `quest-engine.js`: aggregate allowlist, API adapter, fallback content, game contract, XP, unlocks and save migration.
+- `ai-service.cjs`: strict generation, financial placeholder validation, fingerprint and persistent cache.
+- `worker-entry.js`: deployed backend and static asset routing.
+- `db/schema.ts`, `drizzle/`: cache schema and generated migration.
+- `local-cache.cjs`: local SQLite adapter.
 - `bank.js`, `bank.css`, `index.html`: banking screens and navigation.
 - `bank-integration.js`: adapter connecting banking context to existing game panels and events.
 - `town.html`, `game.js`, `engine.js`, `styles.css`, `art.js`: original standalone game with minimal integration hooks.
 - `GAME-CONTRACT.md`: protocol, units, event semantics, privacy and module boundaries.
-- `tests/bank.test.cjs`: 10 banking/quest tests.
+- `tests/bank.test.cjs`: 11 banking/quest tests.
+- `tests/ai.test.cjs`: 10 privacy, validation, cache, concurrency and failure checks.
 - `tests/finance.test.cjs`: 19 existing standalone game tests.
 - `source-archive.cjs`: portable ZIP builder using only Node's built-in modules.
 
 ## Prototype boundaries
 
-All banking customers, transactions, balances, cards and rewards are fictional. No authentication, real APIs, payments, credentials, OTPs or usable vouchers exist. Quest progress is stored on this device under `cbi.moneyquest.demo.v1`. Original standalone saves under `little-town.finance.v2` are preserved. There is no cloud sync or production trust boundary for client-owned points.
+All banking customers, transactions, balances, cards and rewards are fictional. No bank authentication, banking APIs, payments, OTPs or usable vouchers exist. Only the backend personalization service calls a real external API. Quest progress is stored on this device under `cbi.moneyquest.demo.v1`. Original standalone saves under `little-town.finance.v2` are preserved. There is no cloud sync or production trust boundary for client-owned XP or coupon eligibility.
 
-Only `dist/` is deployed. The source ZIP excludes Git history, generated output, secrets and browser storage. `.openai/hosting.json` binds the existing public Sites project. Fonts use Google Fonts when available, with system fallbacks.
+The Worker, client assets and schema migrations are packaged for deployment. Only client assets are served as static files. The source ZIP excludes Git history, generated output, secrets and browser storage. `.openai/hosting.json` binds the existing public Sites project. Fonts use Google Fonts when available, with system fallbacks.
 
+
+## Rewards and saved progress
+
+Quest XP starts at 1,240 (level 4; 400 XP per level). Predictions earn 25 XP, reflections 15 XP and path completion 50 XP. Coupon eligibility depends on completed discoveries, never spending less or choosing the correct answer. Bank loyalty points are a separate concept with no fabricated customer balance. All card offers and Money Quest coupons are explicitly illustrative, have eligibility/expiry/terms, and generate unusable local DEMO codes.
+
+Existing version-1 saves migrate to version 2 without losing discoveries or card preferences. Legacy vouchers are archived; old point balances are not converted into financial value. The original standalone game remains unchanged. All dates and expiry evaluation follow the fixed demo as-of date.

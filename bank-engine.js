@@ -22,7 +22,8 @@
   }
   function detect(p){
     const patterns=[];
-    if(p.categories.coffee.count>=8)patterns.push({id:'coffee-frequency',category:'coffee',title:'Small moments. A bigger picture.',reason:'Coffee is your most frequent discretionary category this month.',severity:'discovery'});
+    const frequent=Object.values(p.categories).filter(c=>c.type==='discretionary').sort((a,b)=>b.count-a.count)[0];
+    if(frequent?.count>=8)patterns.push({id:frequent.id+'-frequency',category:frequent.id,title:'Small moments. A bigger picture.',reason:`${frequent.name} is your most frequent discretionary category this month.`,severity:'discovery'});
     if(p.categories.delivery.change>=10)patterns.push({id:'delivery-change',category:'delivery',title:'A month of doorstep dinners',reason:'Food delivery spending changed compared with July.',severity:'discovery'});
     if(p.recurring.length)patterns.push({id:'recurring',category:'entertainment',title:'The quietly recurring ones',reason:'Your demo ledger includes recurring subscriptions and bills.',severity:'discovery'});
     return patterns;

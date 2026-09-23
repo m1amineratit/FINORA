@@ -12,7 +12,7 @@ All financial amounts are integer **fils**, never floating-point AED. Divide by 
 
 The same-origin iframe sends `{type: 'cbi:ready'}`. The shell replies with `{type: 'cbi:context', context}`. Each message receiver checks both the sender window and exact origin. The shell issues a new random `sessionId` for every launch and rejects events from other sessions. This is module isolation for a fictional client-side prototype, not a production trust boundary or authentication mechanism.
 
-The context contains `version: 1`, `sessionId`, `amount_unit: 'fils'`, `currency: 'AED'`, `period`, `periodLabel`, `player` (name, points, XP, level), `financial_state`, `categories`, `personalized_content`, `progress`, and the fictional expense `transactions` used for evidence. `QuestEngine.context` is the authoritative constructor.
+The context contains `version: 1`, `sessionId`, `amount_unit: 'fils'`, `currency: 'AED'`, `period`, `periodLabel`, `player` (name, XP, level), `financial_state`, `categories`, `personalized_content`, `progress`, and the fictional expense `transactions` used for evidence. `QuestEngine.context` is the authoritative constructor.
 
 The Market maps to groceries. Coffee Shop maps to coffee. Restaurant presents food delivery and restaurant dining separately. Money Hub includes every expense. Academy hosts pending discoveries. Savings House explains the computed surplus without budgeting or moving funds.
 
@@ -28,17 +28,19 @@ The game sends `{type: 'cbi:event', sessionId, payload}`. Supported payloads:
 {event: 'quest_completed'}
 ```
 
-The shell validates the question and offered answer, orders reflection after a prediction, deduplicates events, and computes rewards itself. The game cannot supply a points amount. The shell returns updated context after each accepted event. Three guesses earn 60 points, three reflections earn 30, and completion earns 30. Accuracy does not affect the reward. Exploring a unique area earns 5 XP. Replaying cannot duplicate rewards for this fixed August quest.
+The shell validates the question and offered answer, orders reflection after a prediction, deduplicates events, and computes rewards itself. The game cannot supply an XP amount. The shell returns updated context after each accepted event. Three guesses earn 75 XP, three reflections earn 45 XP, and completion earns 50 XP. Accuracy does not affect the reward. Exploring a unique area earns 5 XP. Replaying cannot duplicate rewards for this fixed August quest.
 
 `{type: 'cbi:bank-navigation', sessionId, route}` can request `rewards`, `complete`, `privacy`, or `stats`. Other destinations are rejected.
 
-## Personalization provider boundary
+## Personalization boundary
 
-The requested shipped mode is **demo lessons**. `QuestEngine.personalize(profile)` builds contextual, structured lessons without network calls. It returns `source: 'demo'` and never simulates a live model call.
+QuestEngine.load fetches the existing server's /api/money-quest endpoint. Server-side ai-service.cjs calculates context from the shared banking modules. Only QuestEngine.contentInput aggregates go to OpenAI; this is separate from the richer, same-origin game context containing transaction evidence.
 
-A future `provider` function receives **only** `QuestEngine.contentInput(profile)`: period, units, relevant category totals, counts, monthly changes, and immutable answer specifications. No player names, account/card identifiers, merchants, raw transactions, or evidence IDs are included. This input is narrower than the approved-field preview on the Privacy screen.
+The service validates strict packs and returns {source, status, fingerprint, cache, questions}. Every question retains engine-owned id, actual, count, choices, evidenceIds and category. Generated fields are title, question, learning, explanation and ai (learning_card, mcq, awareness_message, mission, next_topic). Only exact verified category-bound count phrases are accepted from model numeric text; verified facts are substituted by the backend. The browser checks amounts/choices again and HTML-escapes all generated text. The existing adapter supplies content to the same panels, missions and insight area.
 
-An optional provider returns `{source, questions: [{id, title, question, choices, actual_value, learning_point}]}`. `validateContent` checks structure, length, text markup, exact answer values and choices, and uses engine-owned evidence and factual explanations. On failure, demo content is returned. A real provider still requires server-side credentials, rate limiting and additional semantic review of generated narrative before production. No live provider, API key, endpoint, or bank authentication is shipped in this demo.
+All three packs share one API call and one durable cache entry keyed by relevant financial context, model and contract version. D1 leases, cooldown and attempt cap prevent repeat costs. Any failure returns deterministic content with the same shape; only source/status labels change. No credentials or provider errors are returned.
+
+XP is progress only. QuestEngine.eligible determines illustrative offer unlocks from completed discoveries. QuestEngine.redeem generates an unusable local coupon once, with no XP debit or banking mutation. Client-owned completion is a prototype, not a real bank reward authorization system.
 
 ## Demo data and persistence
 
