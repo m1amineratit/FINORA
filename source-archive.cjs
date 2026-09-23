@@ -7,7 +7,7 @@ const sourceFiles = [
   '.gitignore', '.openai/hosting.json', 'README.md', 'package.json',
   'index.html', 'styles.css', 'art.js', 'engine.js', 'game.js', 'favicon.svg',
   'server.cjs', 'build.cjs', 'source-archive.cjs', 'tests/finance.test.cjs',
-  'town.html', 'bank.css', 'bank.js', 'bank-favicon.svg', 'bank-data.js',
+  'town.html', 'bank.css', 'bank.js', 'bank-favicon.svg', 'cbi-logo-joint.jpg', 'bank-data.js',
   'bank-engine.js', 'quest-engine.js', 'bank-integration.js', 'tests/bank.test.cjs',
   'GAME-CONTRACT.md', 'ai-service.cjs', 'local-cache.cjs', 'worker-entry.js', 'db/schema.ts', 'drizzle.config.ts', 'package-lock.json', 'tests/ai.test.cjs', 'drizzle/0000_light_fabian_cortez.sql', 'drizzle/meta/_journal.json', 'drizzle/meta/0000_snapshot.json',
 ];
