@@ -1,65 +1,87 @@
-# Little Town — financial-awareness world
+# CBI Money Quest — banking concept prototype
 
 Live app: https://little-town-game.amineratit6.chatgpt.site
 
 Full source ZIP: https://little-town-game.amineratit6.chatgpt.site/downloads/little-town-source.zip
 
-A mobile-first 2D world that makes recorded real-world spending visible. Buildings represent spending categories, and learning earns game rewards.
+An independent hackathon concept inspired by Commercial Bank International UAE. It wraps the original Money Town game in a mobile banking experience. It is not an official CBI application.
 
-## What the places mean
+## Run
 
-- Market: groceries and household purchases.
-- Restaurant: dining and takeaway purchases.
-- Coffee Shop: coffee and café spending.
-- Money Hub: all records, category shares, and the selected month. Other spending is included here.
-- Academy: questions about the amounts, averages, and proportions in the user's recorded spending.
-- Plan House: user-chosen monthly category limits. No money is moved.
-- Rewards: awareness badges and a cosmetic trail bought with game coins.
+Requires Node.js 18 or later. No dependencies need to be installed.
 
-The old basket-buying, delivery-profit, coffee-brewing, and coin-savings mechanics have been removed. Recording or importing spending earns no coins or XP. Rewards come from reviewing categories, answering questions, and planning. Game coins have no cash value.
+- `npm start` (or `node server.cjs`): open http://localhost:4173.
+- `npm test` (or `node --test tests/*.test.cjs`): 29 financial and game checks.
+- `npm run build` (or `node build.cjs`): generate the deployable `dist/` folder and complete source ZIP.
+- On Windows PowerShell, use `npm.cmd` if the system blocks `npm.ps1`.
 
-## Starting your own town
+Use a local HTTP server for the banking-to-game messaging flow. The original standalone game is available at `/town.html`.
 
-The first screen uses clearly labeled fictional sample data. Choose **Use my spending**, select a supported currency, and start an empty personal town. The sample records and sample rewards are replaced; real transactions are never mixed with the sample records. The previous prototype's save is left untouched under its original browser-storage key.
+## Demo flow (2–3 minutes)
 
-Use **Add spending** to record a purchase or refund. Tap a record to edit its amount, date, category, or description. Money Hub lets you select a month. All amounts are stored as integer minor units; currencies are not converted or combined.
+1. From Home, choose **Play now**, then **Enter my money world**.
+2. Visit the original Coffee Shop and make a prediction.
+3. Discover the AED 487 total; inspect all 17 supporting transactions.
+4. Choose **I see the pattern**, then **Next discovery** to visit delivery and restaurant questions.
+5. Finish the quest to earn a total of 120 Quest Points.
+6. Explore Rewards and redeem an illustrative demo voucher.
 
-## CSV import and export
+Correct and incorrect guesses earn the same points. Completing the same quest again cannot duplicate rewards. More → Settings → Reset demo progress restores the starting state for another presentation.
 
-Import from Money Hub. Required columns: `date,amount,category,description`. Optional columns: `currency,external_id`.
+## Fictional financial data
 
-- Dates: `YYYY-MM-DD`, not in the future.
-- Amounts: decimal point, at most two decimal places. Positive = purchase, negative = refund.
-- Categories: `market`, `restaurant`, `coffee`, `other`.
-- Currency, if provided, must match the town currency.
-- The file must be at most 1 MB; a town supports at most 5,000 records.
-- Every row is validated before import. Invalid rows reject the file without partial changes.
-- An import preview shows new records and skipped duplicates. Reimporting records with the same external ID skips them. Without an ID, matching date, amount, category, and description are compared with their occurrence counts.
-- Export a backup from Profile. Exports can be imported again without duplicating the existing records.
+The fixed demo period is August 2026. The fictional as-of date is 1 September 2026; the card payment is due on 9 September (8 days).
 
-Purchase shares and averages use positive purchase amounts. Net spending subtracts refunds; the interface labels these separately.
+| Metric | AED |
+| --- | ---: |
+| Monthly income | 12,000.00 |
+| Monthly expenses | 9,227.00 |
+| Monthly surplus | 2,773.00 |
+| Current account | 14,820.25 |
+| Savings account | 3,820.00 |
+| Total balance | 18,640.25 |
+| Credit used / limit | 3,420.00 / 10,000.00 |
 
-## Current personalization and limits
+The 48 transactions include one salary credit and 47 expenses. Fixed expenses total AED 5,520; groceries total AED 750; discretionary expenses total AED 2,957. Coffee is AED 487 across 17 purchases, delivery AED 820 across 11, restaurants AED 690, entertainment AED 340, and shopping AED 620.
 
-Questions, lessons, and daily mission suggestions are derived from recorded category totals using built-in templates. This is not a live AI integration, and the app explicitly says so. AI-generated coaching needs a configured provider and a server-side integration before activation. There is no API key configured and no spending data is sent to a model.
+The brief's illustrative AED 8,327 total did not equal its required expense categories. This implementation derives AED 9,227 from the exact specified categories plus grocery transactions. Current opening balance AED 12,047.25 + income AED 12,000 − expenses AED 9,227 = closing balance AED 14,820.25. Savings has no movement. The credit-card balance is a separate prior statement, not a duplicate current-account expense.
 
-A future AI integration should send only the category summaries the user agrees to share, keep credentials server-side, validate generated amounts against the ledger, and protect the endpoint with authentication and rate limits. Provider setup and a backend are still required.
+All money uses integer fils. Shares, savings rate (23.11%), utilization (34.2%), comparisons, merchant counts and evidence are computed deterministically. July comparisons use an explicit fictional aggregate snapshot, labeled in Financial Overview.
 
-There is no bank connection, account system, cloud sync, or active partner discount program. Records and progress stay in browser storage on the current device. Clearing that storage removes the records; use the CSV export for backups. This prototype cannot verify real purchases or issue real discount vouchers.
+## What is implemented
 
-## Run and verify
+- Mobile banking shell with Home, Accounts, Pay, Rewards and More; centered phone frame on desktop.
+- Account details, full transaction feed and filters, financial overview, credit/debit card views and simulated card controls.
+- Payment previews ending in **Demo mode — transactions are disabled**. No balance mutation.
+- Original game map, buildings, movement, paths and illustrated style retained.
+- Separate, versioned game-context interface and validated same-origin event messaging.
+- Three personalized demo discoveries, evidence lists, explanations, progress, XP, points and an awareness badge.
+- Illustrative VOX, Careem, Costa and Noon rewards; local demo redemption without official partnership claims.
+- Privacy, approved-field preview, why-this-quest explanations, profile, settings, loan empty state, support information and downloadable fictional statements.
+- Source ZIP generated on every build from an explicit source allowlist.
 
-Open `index.html` directly, or run `npm start` with Node.js 18+ and visit http://localhost:4173.
+## Personalization mode
 
-- `npm test`: 19 tests covering monetary precision, refunds, category totals, period filtering, CSV parsing, duplicate handling, save restoration, learning rewards, and road routing.
-- `npm run build`: copies the six deployable assets into `dist/` and generates `dist/downloads/little-town-source.zip` from the current source. No dependencies need to be installed.
+The user selected **demo lessons for now**. No live AI calls are made. The interface states this explicitly.
 
-`.openai/hosting.json` binds the existing public Sites project. Deploy `dist/`. The downloadable ZIP includes all source, illustrations, tests, development scripts, and this guide. It excludes Git history, generated files, credentials, and browser-stored spending records.
+The optional provider interface receives only relevant category totals, counts and comparisons. Structured response validation prevents altered answers/choices and always attaches engine-owned evidence and factual explanations. Invalid responses fall back to demo content. A real generative provider is not configured or deployed; it would require a server-side integration, credentials and further narrative validation.
 
-## Source
+## Module layout
 
-- `engine.js`: ledger, questions, missions, CSV validation, rewards, and road graph.
-- `game.js`: map, transaction forms, import preview, panels, local saves, audio and interactions.
-- `styles.css`, `art.js`, `index.html`: interface, illustrations, and accessible controls.
-- `tests/finance.test.cjs`: financial-awareness and gameplay checks.
-- `source-archive.cjs`: builds the source ZIP using Node.js built-in modules.
+- `bank-data.js`: 48 fictional transactions, account snapshots, previous-month aggregate.
+- `bank-engine.js`: arithmetic, reconciliation, patterns, evidence, aggregate privacy allowlist.
+- `quest-engine.js`: structured content, provider boundary, game contract, event validation, rewards and save restoration.
+- `bank.js`, `bank.css`, `index.html`: banking screens and navigation.
+- `bank-integration.js`: adapter connecting banking context to existing game panels and events.
+- `town.html`, `game.js`, `engine.js`, `styles.css`, `art.js`: original standalone game with minimal integration hooks.
+- `GAME-CONTRACT.md`: protocol, units, event semantics, privacy and module boundaries.
+- `tests/bank.test.cjs`: 10 banking/quest tests.
+- `tests/finance.test.cjs`: 19 existing standalone game tests.
+- `source-archive.cjs`: portable ZIP builder using only Node's built-in modules.
+
+## Prototype boundaries
+
+All banking customers, transactions, balances, cards and rewards are fictional. No authentication, real APIs, payments, credentials, OTPs or usable vouchers exist. Quest progress is stored on this device under `cbi.moneyquest.demo.v1`. Original standalone saves under `little-town.finance.v2` are preserved. There is no cloud sync or production trust boundary for client-owned points.
+
+Only `dist/` is deployed. The source ZIP excludes Git history, generated output, secrets and browser storage. `.openai/hosting.json` binds the existing public Sites project. Fonts use Google Fonts when available, with system fallbacks.
+

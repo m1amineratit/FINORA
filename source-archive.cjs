@@ -7,6 +7,9 @@ const sourceFiles = [
   '.gitignore', '.openai/hosting.json', 'README.md', 'package.json',
   'index.html', 'styles.css', 'art.js', 'engine.js', 'game.js', 'favicon.svg',
   'server.cjs', 'build.cjs', 'source-archive.cjs', 'tests/finance.test.cjs',
+  'town.html', 'bank.css', 'bank.js', 'bank-favicon.svg', 'bank-data.js',
+  'bank-engine.js', 'quest-engine.js', 'bank-integration.js', 'tests/bank.test.cjs',
+  'GAME-CONTRACT.md',
 ];
 
 function crc32(data) {

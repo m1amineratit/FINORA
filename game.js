@@ -1,10 +1,13 @@
-(function () {
+(async function () {
   'use strict';
   const E=window.TownEngine,icon=window.TownArt.icon,$=id=>document.getElementById(id);
+  const bridge=window.TownIntegration;
+  if(bridge)await bridge.ready;
   const SAVE_KEY='little-town.finance.v2';
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let state,storageAvailable=true;
   try{state=E.restore(JSON.parse(localStorage.getItem(SAVE_KEY)));}catch{state=E.fresh();}
+  if(bridge)state=bridge.createState(E);
   let currentPanel='',movement=0,toastTimer,audioContext,previousFocus,quizResult=null,importRows=null,importError='',editingId='',entryCategory='coffee';
   let position=E.nearest(state.position);
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -19,7 +22,7 @@
   ];
   const cash=n=>E.money(n,state.currency);
   const periodLabel=()=>new Date(Number(state.period.slice(0,4)),Number(state.period.slice(5))-1,1).toLocaleDateString('en',{month:'long',year:'numeric'});
-  function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));storageAvailable=true;}catch{if(storageAvailable)notify('Browser storage is full or unavailable. New changes will not survive closing this tab.');storageAvailable=false;}}
+  function save(){if(bridge)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));storageAvailable=true;}catch{if(storageAvailable)notify('Browser storage is full or unavailable. New changes will not survive closing this tab.');storageAvailable=false;}}
 
   function artMap() {
     const tree = '<ellipse cx="0" cy="4" rx="18" ry="17" fill="#437c5516"/><path d="M-18 0c-6-9 0-18 7-17 3-10 17-10 20-2 12-2 17 8 13 15 6 10-3 20-12 18-7 8-19 4-20-2-9 2-15-6-8-12" fill="#5caa70"/><path d="M-12-5c-2-8 5-14 11-11 7-7 16-1 14 6 9 4 5 14-3 14-1 8-12 11-15 2-9 1-12-6-7-11" fill="#72ba7c"/>';
@@ -81,6 +84,7 @@
     walkTo({x:arrivals[id][0],y:arrivals[id][1]},()=>{E.act(state,'visit',{id});save();update();openPanel(id);});
   }
   function update(){
+    if(bridge){bridge.update({state,openPanel,closePanel,visit,notify,celebrate,renderPanel});return;}
     const progress=E.progress(state),total=E.totals(state),tasks=E.quests(state),info=E.insight(state);
     $('coins').textContent=state.coins.toLocaleString();$('level').textContent=`Level ${progress.level}`;$('avatar-level').textContent=progress.level;
     $('xp-count').textContent=`${progress.xp} / 200 XP`;$('xp-fill').style.width=`${progress.xp/2}%`;$('xp-progress').setAttribute('aria-valuenow',progress.xp);$('streak').textContent=`${state.streak} ${state.streak===1?'day':'days'}`;
@@ -111,6 +115,7 @@
     return `${modeNote()}<div class="spend-hero ${id}"><span>${periodLabel()} · net spending</span><strong>${esc(cash(t.net))}</strong><div>${t.count} ${t.count===1?'purchase':'purchases'} · ${share}% of recorded purchases</div>${t.refunded?`<small>${cash(t.spent)} purchases − ${cash(t.refunded)} refunds</small>`:''}</div><div class="category-insight">${icon('bulb')}<p>${t.count?`Your average purchase was <strong>${esc(cash(t.average))}</strong>. ${budget?`Your monthly limit is <strong>${esc(cash(budget))}</strong>.`:'Open Plan House to choose a monthly limit.'}`:'Add a real-world purchase here. This place tracks spending; it does not sell items.'}</p></div>${budget?`<div class="budget-status ${t.net>budget?'over':''}"><span>${t.net>budget?`${cash(t.net-budget)} over your chosen limit`:`${cash(budget-Math.max(0,t.net))} left in your chosen limit`}</span><div class="budget-track"><i style="width:${Math.max(0,Math.min(100,t.net/budget*100))}%"></i></div></div>`:''}<div class="button-row">${primary('Add spending','add')}<button class="secondary" data-panel="savings">Set a limit</button></div><div class="section-heading"><h3>Recent spending</h3><span>Tap a record to edit</span></div>${recordsHTML(id)}<div class="review-action">${rewards(5,10)}<button class="primary" data-review="${id}" ${!t.records||state.daily.reviewed.includes(id)?'disabled':''}>${state.daily.reviewed.includes(id)?'Reviewed today':'I’ve reviewed this spending'}</button></div>`;
   }
   function renderPanel(){
+    if(bridge){$('panel-content').innerHTML=bridge.renderPanel(currentPanel);return;}
     const p=places.find(p=>p.id===currentPanel);let content=p?heading(p.name,p.category,p.icon,p.roof+'55',p.awning):'';
     if(E.CATEGORIES[currentPanel]){
       if(currentPanel==='other')content=heading('Other spending','THE REST OF YOUR MONEY MAP','compass');
@@ -205,7 +210,7 @@
   $('world').addEventListener('click',event=>{if(event.target.closest('button'))return;const rect=$('world').getBoundingClientRect();document.querySelectorAll('.building').forEach(el=>el.classList.remove('selected'));walkTo({x:(event.clientX-rect.left)/rect.width*440,y:(event.clientY-rect.top)/rect.height*550});});
   $('close-panel').addEventListener('click',closePanel);$('panel').addEventListener('cancel',event=>{event.preventDefault();closePanel();});
   $('panel').addEventListener('click',event=>{if(event.target===$('panel')){const r=$('panel').getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closePanel();}});
-  function refreshDay(){const day=state.daily.day;E.rollDay(state);if(day!==state.daily.day){save();update();if(currentPanel){quizResult=null;renderPanel();}}}
+  function refreshDay(){if(bridge)return;const day=state.daily.day;E.rollDay(state);if(day!==state.daily.day){save();update();if(currentPanel){quizResult=null;renderPanel();}}}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDay();else{state.position={...position};save();}});window.addEventListener('pagehide',()=>{state.position={...position};save();});
   artMap();setPosition(position);update();save();setInterval(refreshDay,30000);
 })();
