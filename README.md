@@ -2,6 +2,8 @@
 
 Live app: https://little-town-game.amineratit6.chatgpt.site
 
+Full source ZIP: https://little-town-game.amineratit6.chatgpt.site/downloads/little-town-source.zip
+
 A mobile-first 2D world that makes recorded real-world spending visible. Buildings represent spending categories, and learning earns game rewards.
 
 ## What the places mean
@@ -50,9 +52,9 @@ There is no bank connection, account system, cloud sync, or active partner disco
 Open `index.html` directly, or run `npm start` with Node.js 18+ and visit http://localhost:4173.
 
 - `npm test`: 19 tests covering monetary precision, refunds, category totals, period filtering, CSV parsing, duplicate handling, save restoration, learning rewards, and road routing.
-- `npm run build`: copies the six deployable assets into `dist/`.
+- `npm run build`: copies the six deployable assets into `dist/` and generates `dist/downloads/little-town-source.zip` from the current source. No dependencies need to be installed.
 
-`.openai/hosting.json` binds the existing public Sites project. Deploy only the built assets; tests, development scripts, and documentation are not public static assets.
+`.openai/hosting.json` binds the existing public Sites project. Deploy `dist/`. The downloadable ZIP includes all source, illustrations, tests, development scripts, and this guide. It excludes Git history, generated files, credentials, and browser-stored spending records.
 
 ## Source
 
@@ -60,3 +62,4 @@ Open `index.html` directly, or run `npm start` with Node.js 18+ and visit http:/
 - `game.js`: map, transaction forms, import preview, panels, local saves, audio and interactions.
 - `styles.css`, `art.js`, `index.html`: interface, illustrations, and accessible controls.
 - `tests/finance.test.cjs`: financial-awareness and gameplay checks.
+- `source-archive.cjs`: builds the source ZIP using Node.js built-in modules.
