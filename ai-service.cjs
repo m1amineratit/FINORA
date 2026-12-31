@@ -1,4 +1,5 @@
 'use strict';
+const Fin=require('./fin-answer.cjs');
 const Data=require('./bank-data.js');
 const Finance=require('./bank-engine.js');
 const Quest=require('./quest-engine.js');
@@ -42,6 +43,20 @@ class SqlCache {
   constructor(db){this.db=db;}
   async get(key){return this.db.prepare('SELECT * FROM ai_cache WHERE key = ?').bind(key).first();}
   async acquire(key,now){const r=await this.db.prepare("INSERT INTO ai_cache (key,status,lease_until,retry_after,attempts,updated_at) VALUES (?, 'pending', ?, 0, 1, ?) ON CONFLICT(key) DO UPDATE SET status='pending',lease_until=excluded.lease_until,attempts=ai_cache.attempts+1,updated_at=excluded.updated_at WHERE ai_cache.status != 'ready' AND ai_cache.lease_until < ? AND ai_cache.retry_after <= ? AND ai_cache.attempts < 3 RETURNING key").bind(key,now+60000,now,now,now).first();return !!r;}
+  // Public demo: reserve an uncached question and enforce a shared budget atomically.
+  // Each slot is a provider attempt. A failed key waits for the next hourly window.
+  async acquireQuestion(key,now){
+    const cap=await this.db.prepare(`INSERT INTO ai_cache (key,status,lease_until,retry_after,attempts,updated_at)
+      SELECT ?, 'pending', ?, 0, 1, ?
+      WHERE (SELECT count(*) FROM ai_cache WHERE key GLOB 'ask:*' AND updated_at>?) < 40
+        AND (SELECT count(*) FROM ai_cache WHERE key GLOB 'ask:*' AND updated_at>?) < 120
+      ON CONFLICT(key) DO UPDATE SET status='pending',lease_until=excluded.lease_until,
+        attempts=ai_cache.attempts+1,updated_at=excluded.updated_at
+      WHERE ai_cache.status!='ready' AND ai_cache.lease_until<? AND ai_cache.retry_after<=?
+        AND ai_cache.attempts<3 RETURNING key`)
+      .bind(key,now+60000,now,now-3600000,now-86400000,now,now).first();
+    return !!cap;
+  }
   async finish(key,content,status,now){await this.db.prepare('UPDATE ai_cache SET content=?,status=?,lease_until=0,retry_after=?,updated_at=? WHERE key=?').bind(content,status,status==='ready'?0:now+3600000,now,key).run();}
 }
 async function personalize({env,cache,fetcher=fetch,now=Date.now(),data=Data}){
@@ -106,12 +121,13 @@ async function companion(path,env,cache,fetcher=fetch){
 }
 async function handle(request,env,cache){
   const url=new URL(request.url);
-  if(!url.pathname.startsWith('/api/guide/')&&url.pathname!=='/api/money-quest')return new Response('Not found',{status:404});
-  if(request.method!=='GET'||url.search)return new Response('Unsupported request',{status:400});
+  if(url.pathname!=='/api/ask'&&!url.pathname.startsWith('/api/guide/')&&url.pathname!=='/api/money-quest')return new Response('Not found',{status:404});
+  if((url.pathname!=='/api/ask'&&request.method!=='GET')||url.search)return new Response('Unsupported request',{status:400});
   const origin=request.headers.get('Origin');if(origin&&origin!==url.origin)return new Response('Forbidden',{status:403});
   if(request.headers.get('Sec-Fetch-Site')==='cross-site')return new Response('Forbidden',{status:403});
+  if(url.pathname==='/api/ask')return Fin.ask({request,env,cache,profile:Finance.analyze(Data),fingerprint,checkText:text});
   if(url.pathname.startsWith('/api/guide/'))return companion(url.pathname,env,cache);
   const result=await personalize({env,cache});
   return Response.json(result,{headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 }
-module.exports={companion,safeContext,fingerprint,validate,fallback,personalize,handle,SqlCache,VERSION};
+module.exports={checkText:text,companion,safeContext,fingerprint,validate,fallback,personalize,handle,SqlCache,VERSION};

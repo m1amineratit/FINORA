@@ -121,13 +121,13 @@ function settings(){
 function about(){
  return title('About Finora','Discover your money. Understand your habits.','profile')+island()+`<div class="surface"><p>Finora is an independent prototype built around a fictional August ledger. Explore transactions in Money Quest or ask Fin to simulate changes. No real account is connected.</p>${menu('How your data is used','shield','privacy')}</div>`
 }
-  function privacy(){return title('Privacy & your Quest','Only what helps you understand the pattern.','profile')+`<div class="surface tinted">${icon('shield')}<h2 style="margin-top:12px">Your data has boundaries.</h2><p style="margin-top:10px">This fictional demo sends a small summary of spending statistics through its backend to OpenAI for personalized lessons. It never connects to a real bank.</p></div><h3>Used for personalization</h3><p style="margin-top:8px">Category totals, transaction counts, monthly changes, income, expenses, savings rate, credit utilization and recurring-expense totals.</p><div class="section-heading"><h2>Not shared with a model</h2></div><p>Names, account numbers, card numbers, credentials and individual merchant records. Contacts, messages, location history and personal communications are not accessed.</p><div class="section-heading"><h2>How the numbers stay accurate</h2></div><p>The financial engine calculates totals from the ledger. Lessons receive approved facts. Generated text cannot supply financial numbers. The backend inserts verified facts and owns every answer choice. Evidence always comes directly from the ledger.</p><button class="secondary" data-action="show-context">View approved personalization fields</button><button class="secondary" data-action="why">Why this Quest was selected</button><div class="notice">Progress and demo coupons are stored on this device. Clearing browser storage resets them. There is no account login or cloud sync.</div>`;}
+  function privacy(){return title('Privacy & your Quest','Only what helps you understand the pattern.','profile')+`<div class="surface tinted">${icon('shield')}<h2 style="margin-top:12px">Your data has boundaries.</h2><p style="margin-top:10px">This fictional demo sends a small summary of spending statistics through its backend to OpenAI for personalized lessons. For Ask Fin, your question and a short description of the previous topic may also be sent. Avoid entering private details. No real account is connected.</p></div><h3>Used for personalization</h3><p style="margin-top:8px">Category totals, transaction counts, monthly changes, income, expenses, savings rate, credit utilization and recurring-expense totals.</p><div class="section-heading"><h2>Excluded from the ledger summary</h2></div><p>Names, account numbers, card numbers, credentials and individual merchant records. Contacts, messages, location history and personal communications are not accessed.</p><div class="section-heading"><h2>How the numbers stay accurate</h2></div><p>The financial engine calculates totals from the ledger. Lessons receive approved facts. Generated text cannot supply financial numbers. The backend inserts verified figures and owns every game answer choice. Evidence always comes directly from the ledger.</p><button class="secondary" data-action="show-context">View approved personalization fields</button><button class="secondary" data-action="why">Why this Quest was selected</button><div class="notice">Progress and demo coupons are stored on this device. Clearing browser storage resets them. There is no account login or cloud sync.</div>`;}
   function statements(){return title('Statements','Fictional account statements','profile')+`<button class="surface surface-action" data-action="statement"><span class="eyebrow">August 2026</span><h3 style="margin:9px 0">${esc(D.accounts.current.name)} •••• ${esc(D.accounts.current.last4)}</h3><div class="row tiny"><span>${D.transactions.length} transactions</span>${icon('download')}</div></button><div class="surface tinted">${kv('Opening balance',money(D.accounts.current.openingBalance))}${kv('Income',money(P.income))}${kv('Expenses',money(P.expenses))}${kv('Closing balance',money(D.accounts.current.balance))}</div><p class="tiny">Download creates a CSV of the fictional August ledger.</p>`;}
 
   let turns=[],previous,preferred;
 const labels={coffee:'Coffee',delivery:'Food delivery',restaurants:'Restaurants',shopping:'Shopping',groceries:'Groceries',transport:'Transport',entertainment:'Entertainment',recurring:'Recurring expenses'};
-const lenses={frequency:'Frequency can explain a surprising total.',comparison:'Compare the same period across both months.',simulation:'This assumes everything else stays equal.',recurring:'Regular payments can span several categories.',summary:'Surplus measures income left after expenses.'};
-function parseAsk(input,prior){
+// Used only for offline charts when the server cannot be reached.
+function offlineChart(input,prior){
  const t=input.toLowerCase().trim();
  const id=Object.keys(labels).find(k=>t.includes(k.replace(/s$/,'')))||(/cafe/.test(t)?'coffee':/subscriptions?|bills?/.test(t)?'recurring':/grocer/.test(t)?'groceries':null);
  if(/[-+]\s*\d/.test(t))return;
@@ -144,35 +144,57 @@ function parseAsk(input,prior){
  if(/compare|change|july/.test(t))return prior&&/that|it\b/.test(t)?['category',prior,0]:['compare','all',0];
  if(/summary|income|expenses|surplus|spending|spent/.test(t))return ['summary','all',0]
 }
-function companion(){
- const head=title('Ask Fin','Your AI companion · August 2026','home');
- const cards=turns.map(({ask,result,action,id,guide})=>{
- if(!result)return `<p class="notice">${esc(ask)}<br>I can’t verify that request. Try “Coffee spending” or “Reduce delivery by 20%”.</p>`;
- const max=Math.max(...result.rows.map(x=>Math.abs(x[1])),1);
- return `<section class="surface"><small class="eyebrow">${['save','cut'].includes(action)?'Hypothetical · No money moves':labels[id]||'Monthly overview'}</small><h3>${esc(ask)}</h3>${result.rows.map(([k,v])=>`${kv(esc(k),money(v))}<div class="track"><i style="width:${100*Math.abs(v)/max}%"></i></div>`).join('')}<p>${esc(result.note)}</p>${guide?`<div class="notice">AI reflection · ${esc(guide.why||lenses[guide.explanation])} ${esc(guide.reflection)}</div>`:'<small>Calculated from demo data</small>'}</section>`}).join('');
- return head+`<div class="finn"><img src="finn.svg" alt=""><strong>What would you like to explore?</strong></div><div class="ask-chips">${['Monthly summary','Coffee spending','Recurring bills','Compare months','Most frequent category'].map(x=>`<button data-ask="${x}">${x}</button>`).join('')}</div>
- <form id="ask-form"><label class="input-label" for="ask">Ask about your spending</label><input class="input" id="ask" required maxlength="140" placeholder="What if I cut coffee by 20%?"><button class="primary">Ask companion</button></form>
- <details class="surface"><summary>Simulate a monthly change</summary><form id="sim-form"><select aria-label="Scenario" class="input" id="topic">${Object.entries(labels).map(([k,v])=>`<option value="${k}">Reduce ${v} (%)</option>`).join('')}<option value="all">Set aside monthly (AED)</option></select><input class="input" aria-label="Reduction percentage or monthly AED" id="amount" required type="number" min="1" max="100" value="20"><button class="primary">Compare outcomes</button></form></details>
- <div id="answers" aria-live="polite">${cards}</div><button class="secondary" data-route="quest">${S.completed?'Review discoveries':'Explore '+(labels[Q.recommend(content.questions,S,preferred)?.category]||'Money Quest')}</button><p class="tiny">The last three questions stay in this tab. Reductions default to 20%. Only approved demo summaries can reach OpenAI.</p>`
+function answerCards(){
+ return turns.map(({question,pending,answer,rows=[],status,source,memory})=>{
+   const scenario=['cut','save'].includes(memory?.mode);
+   const statusText=pending?'Checking your figures\u2026':source==='generated'?'AI answer \u00b7 Verified demo figures':status==='limited'?'AI request limit reached \u00b7 Demo figures only':status==='preparing'?'An answer is being prepared. Try again shortly.':'AI unavailable \u00b7 Demo figures only';
+   const max=Math.max(...rows.map(x=>Math.abs(x[1])),1);
+   const chart=rows.map(([k,v])=>`${kv(esc(k),money(v))}<div class="track"><i style="width:${100*Math.abs(v)/max}%"></i></div>`).join('');
+   return `<section class="surface"><small class="eyebrow">${scenario?'Hypothetical \u00b7 No money moves':'Ask Fin'}</small><h3>${esc(question)}</h3>${answer?`<div class="notice">${esc(answer)}</div>`:''}${chart}<small>${statusText}</small></section>`;
+ }).join('');
 }
-async function ask(input,args=parseAsk(input,previous)){
- const [action,id,value]=args||[];
- let result;
- try{if(!args)throw Error();result=F.insight(P,action,id,value)}catch{}
- const item={ask:input,result,action,id};
- turns=[item,...turns].slice(0,3);render();$('answers').scrollIntoView({block:'start'});
- if(!result){previous=null;return}
- previous=id==='all'?null:id;
- preferred=previous;
- if(action==='save'&&value!==500||action==='cut'&&value!==20)return;
+function questSuggestion(){
+ return S.completed?'Review discoveries':'Explore '+(labels[Q.recommend(content.questions,S,preferred)?.category]||'Money Quest');
+}
+function companion(){
+ const head=title('Ask Fin','Your AI companion \u00b7 August 2026','home');
+ const cards=answerCards();
+ return head+`<div class="finn"><img src="finn.svg" alt=""><strong>What would you like to explore?</strong></div><div class="ask-chips">${['Monthly summary','Coffee spending','Recurring bills','Compare months','Most frequent category'].map(x=>`<button data-ask="${x}">${x}</button>`).join('')}</div>
+ <form id="ask-form"><label class="input-label" for="ask">Ask about your spending</label><input class="input" id="ask" required maxlength="280" placeholder="What if I cut coffee by 20%?"><button class="primary">Ask companion</button></form>
+ <details class="surface"><summary>Simulate a monthly change</summary><form id="sim-form"><select aria-label="Scenario" class="input" id="topic">${Object.entries(labels).map(([k,v])=>`<option value="${k}">Reduce ${v} (%)</option>`).join('')}<option value="all">Set aside monthly (AED)</option></select><input class="input" aria-label="Reduction percentage or monthly AED" id="amount" required type="number" min="1" max="100" value="20"><button class="primary">Compare outcomes</button></form></details>
+ <div id="answers" aria-live="polite">${cards}</div><button id="next-discovery" class="secondary" data-route="quest">${questSuggestion()}</button><p class="tiny">Your question and relevant demo summaries go to OpenAI. Leave out personal and account details. Your last three questions stay visible in this tab.</p>`
+}
+async function ask(input,args){
+ const question=window.screenFinQuestion(input);
+ if(!question){toast('Ask a short spending question without personal details, account numbers or credentials.');return}
+ if(turns[0]?.pending){toast('Let Fin finish the current answer first.');return}
+ const item={question,pending:true};
+ turns=[item,...turns].slice(0,3);
+ render();$('answers').scrollIntoView({block:'start'});
  try{
- const response=await fetch(`/api/guide/${action}/${id}/${value}`,{signal:AbortSignal.timeout(11000)});
- const {guide}=await response.json();
- if(guide&&turns[0]===item&&Object.hasOwn(lenses,guide.explanation)){
- item.guide=guide;preferred=guide.topic;
- if(route==='companion'&&!$('ask').value&&!document.querySelector('details[open]'))render()
+   const response=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({question,previous:previous||null}),signal:AbortSignal.timeout(23000)});
+   if(!response.ok)throw Error('unavailable');
+   const {answer,source,status,rows,topic,memory}=await response.json();
+   if(!['generated','local'].includes(source)||!Array.isArray(rows)||!memory)throw Error('invalid');
+   Object.assign(item,{answer,source,status,rows,memory,topic});
+ }catch{
+   // Never pass a calculated chart off as a generated response.
+   try{
+     const [action,id,value]=args||offlineChart(question,previous?.topics[0]);
+     const result=F.insight(P,action,id,value);
+     item.rows=result.rows;item.answer=result.note;
+     item.memory={topics:[id==='all'?'summary':id],mode:['save','cut'].includes(action)?action:'review',value};
+   }catch{item.answer='I could not reach Fin for this question. Please retry.'}
  }
- }catch{}
+ item.pending=false;
+ if(turns[0]!==item)return;
+ previous=item.memory;
+ preferred=item.topic||previous?.topics[0];
+ if(route==='companion'){
+   $('answers').innerHTML=answerCards();
+   $('next-discovery').textContent=questSuggestion();
+ }
 }
 document.addEventListener('change',e=>{if(e.target.id==='topic'){const saving=e.target.value==='all';$('amount').max=saving?100000:100;$('amount').value=saving?500:20}});
 const routes={home,stats,quest,companion,rewards,profile,privacy,settings,about,complete,transactions,statements};

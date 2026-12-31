@@ -11,7 +11,7 @@ http.createServer(async (req,res) => {
   let pathname;
   try { pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); } catch { res.writeHead(400); return res.end('Bad request'); }
   if(pathname.startsWith('/api/')){
-    try{const response=await AI.handle(new Request(`http://${req.headers.host}${req.url}`,{method:req.method,headers:req.headers}),process.env,cache);res.writeHead(response.status,Object.fromEntries(response.headers));return res.end(await response.text());}catch{res.writeHead(503,{'Content-Type':'application/json'});return res.end('{"error":"Service unavailable"}');}
+    try{const response=await AI.handle(new Request(`http://${req.headers.host}${req.url}`,{method:req.method,headers:req.headers,...(req.method==='POST'?{body:req,duplex:'half'}:{})}),process.env,cache);res.writeHead(response.status,Object.fromEntries(response.headers));return res.end(await response.text());}catch{res.writeHead(503,{'Content-Type':'application/json'});return res.end('{"error":"Service unavailable"}');}
   }
   const target = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
   if (!target.startsWith(root + path.sep)) { res.writeHead(403); return res.end('Forbidden'); }

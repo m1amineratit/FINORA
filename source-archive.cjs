@@ -9,7 +9,7 @@ const sourceFiles = [
   'server.cjs', 'build.cjs', 'source-archive.cjs', 'tests/finance.test.cjs',
   'town.html', 'bank.css', 'bank.js', 'bank-favicon.svg', 'quest-world.svg', 'finn.svg', 'bank-data.js',
   'bank-engine.js', 'quest-engine.js', 'bank-integration.js', 'tests/bank.test.cjs',
-  'GAME-CONTRACT.md', 'ai-service.cjs', 'local-cache.cjs', 'worker-entry.js', 'db/schema.ts', 'drizzle.config.ts', 'package-lock.json', 'tests/ai.test.cjs', 'drizzle/0000_light_fabian_cortez.sql', 'drizzle/meta/_journal.json', 'drizzle/meta/0000_snapshot.json',
+  'GAME-CONTRACT.md', 'ai-service.cjs', 'fin-answer.cjs', 'fin-privacy.js', 'tests/fin-answer.test.cjs', 'local-cache.cjs', 'worker-entry.js', 'db/schema.ts', 'drizzle.config.ts', 'package-lock.json', 'tests/ai.test.cjs', 'drizzle/0000_light_fabian_cortez.sql', 'drizzle/meta/_journal.json', 'drizzle/meta/0000_snapshot.json',
 ];
 
 function crc32(data) {
