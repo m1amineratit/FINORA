@@ -19,4 +19,4 @@ http.createServer(async (req,res) => {
     if (error) { res.writeHead(404); return res.end('Not found'); }
     res.writeHead(200, { 'Content-Type': types[path.extname(target)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' }); res.end(data);
   });
-}).listen(port, '127.0.0.1', () => console.log(`Little Town is running at http://localhost:${port}`));
+}).listen(port, '127.0.0.1', () => console.log(`Finora is running at http://localhost:${port}`));

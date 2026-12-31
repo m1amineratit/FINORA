@@ -1,10 +1,10 @@
-# CBI Money Quest — banking concept prototype
+# Finora — personal finance and Money Quest
 
 Live app: https://little-town-game.amineratit6.chatgpt.site
 
-Full source ZIP: https://little-town-game.amineratit6.chatgpt.site/downloads/little-town-source.zip
+Full source ZIP: https://little-town-game.amineratit6.chatgpt.site/downloads/finora.zip
 
-An independent hackathon concept inspired by Commercial Bank International UAE. It wraps the original Money Town game in a mobile banking experience. It is not an official CBI application.
+An independent financial awareness prototype. All account activity and benefits are fictional.
 
 ## Run
 
@@ -19,14 +19,14 @@ Use a local HTTP server for the banking-to-game messaging flow. The original sta
 
 ## Demo flow (2–3 minutes)
 
-1. From Home, choose **Play now**, then **Enter my money world**.
+1. From Home, choose **Play Money Quest**.
 2. Visit the original Coffee Shop and make a prediction.
 3. Discover the AED 487 total; inspect all 17 supporting transactions.
 4. Choose **I see the pattern**, then **Next discovery** to visit delivery and restaurant questions.
 5. Finish the quest to earn 170 Quest XP, plus 5 XP for each first area visit.
 6. Explore Rewards and redeem an illustrative demo voucher.
 
-Correct and incorrect guesses earn the same XP. Completing the same quest again cannot duplicate rewards. More → Settings → Reset demo progress restores the starting state for another presentation.
+Correct and incorrect guesses earn the same XP. Completing the same quest again cannot duplicate rewards. Profile → Settings → Reset demo progress restores the starting state for another presentation.
 
 ## Fictional financial data
 
@@ -50,14 +50,14 @@ All money uses integer fils. Shares, savings rate (23.11%), utilization (34.2%),
 
 ## What is implemented
 
-- Mobile banking shell with Home, Accounts, Pay, Rewards and More; centered phone frame on desktop.
-- Account details, full transaction feed and filters, financial overview, credit/debit card views and simulated card controls.
-- Payment previews ending in **Demo mode — transactions are disabled**. No balance mutation.
+- Responsive Home, Insights, Money Quest, Companion and Rewards, with light and dark themes.
+- Select 7D or 1M to inspect daily balances. The chart reconciles opening balances with dated ledger entries. Select a spending category to see its evidence.
+- The profile menu includes transaction history, statement export, privacy and settings.
 - Original game map, buildings, movement, paths and illustrated style retained.
 - Separate, versioned game-context interface and validated same-origin event messaging.
 - Three personalized discoveries with deterministic fallback lessons, evidence lists, explanations, progress, XP and an awareness badge.
-- Separate bank loyalty categories, mock eligible card offers, and completion-based Money Quest unlocks. XP has no monetary value and is never spent on coupons.
-- Privacy, approved-field preview, why-this-quest explanations, profile, settings, loan empty state, support information and downloadable fictional statements.
+- Mock eligible card offers, and completion-based Money Quest unlocks. XP has no monetary value and is never spent on coupons.
+- Privacy, approved-field preview, why-this-quest explanations, profile, settings, support information and downloadable fictional statements.
 - Source ZIP generated on every build from an explicit source allowlist.
 
 ## Backend personalization
@@ -98,7 +98,7 @@ Official API references: [Structured Outputs](https://developers.openai.com/api/
 
 ## Prototype boundaries
 
-All banking customers, transactions, balances, cards and rewards are fictional. No bank authentication, banking APIs, payments, OTPs or usable vouchers exist. Only the backend personalization service calls a real external API. Quest progress is stored on this device under `cbi.moneyquest.demo.v1`. Original standalone saves under `little-town.finance.v2` are preserved. There is no cloud sync or production trust boundary for client-owned XP or coupon eligibility.
+All banking customers, transactions, balances, cards and rewards are fictional. No bank authentication, banking APIs, payments, OTPs or usable vouchers exist. Only the backend personalization service calls a real external API. Quest progress is stored on this device under `finora.moneyquest.demo.v1`. Original standalone saves under `little-town.finance.v2` are preserved. There is no cloud sync or production trust boundary for client-owned XP or coupon eligibility.
 
 The Worker, client assets and schema migrations are packaged for deployment. Only client assets are served as static files. The source ZIP excludes Git history, generated output, secrets and browser storage. `.openai/hosting.json` binds the existing public Sites project. Fonts use Google Fonts when available, with system fallbacks.
 
@@ -111,7 +111,7 @@ Existing version-1 saves migrate to version 2 without losing discoveries or card
 
 ## Deriv hackathon upgrade
 
-Run npm start with Node 22.13+ and open Home → Money Companion. Try Coffee spending, then What if I cut it by 20%? The August demo surplus changes from AED 2,773 to AED 2,870.40 in the simulation. Try the monthly deposit control with AED 500 to see the remaining allocation and a year of deposits. No balances change. The three most recent prompts remain in memory until reload or demo reset.
+Run npm start with Node 22.13+ and open Home → Companion. Try Coffee spending, then What if I cut it by 20%? The August demo surplus changes from AED 2,773 to AED 2,870.40 in the simulation. Try the monthly deposit control with AED 500 to see the remaining allocation and a year of deposits. No balances change. The three most recent prompts remain in memory until reload or demo reset.
 
 The browser maps supported English phrases to fixed actions. bank-engine.js computes summaries, comparisons, category and recurring totals, frequency and hypothetical results in fils. GET /api/guide/{action}/{category}/{value} validates canonical parameters and recomputes the result from the fictional ledger. Raw prompts never leave the browser. Only baseline queries, 20% reductions and AED 500 deposits can request interpretation. Other amounts use local explanations. Each allowed combination uses the existing persistent lease, hourly failure cooldown and three-attempt ceiling. No provider call without storage or a secret. The model chooses a lens, reflection and discovery and writes a short observation. Numeric output is rejected. Wording is educational and is not independently fact-checked for every semantic claim.
 

@@ -7,10 +7,11 @@ if(fs.existsSync(generated)){
   fs.rmSync(generated,{recursive:true});
 }
 const output = path.join(generated, 'client');
-const assets = ['index.html', 'town.html', 'styles.css', 'art.js', 'engine.js', 'game.js', 'favicon.svg', 'bank.css', 'bank.js', 'bank-favicon.svg', 'cbi-logo-joint.jpg', 'bank-data.js', 'bank-engine.js', 'quest-engine.js', 'bank-integration.js'];
+const assets = ['index.html', 'town.html', 'styles.css', 'art.js', 'engine.js', 'game.js', 'favicon.svg', 'bank.css', 'bank.js', 'bank-favicon.svg', 'quest-world.svg', 'finn.svg', 'bank-data.js', 'bank-engine.js', 'quest-engine.js', 'bank-integration.js'];
 fs.mkdirSync(output, { recursive: true });
 for (const file of assets) fs.copyFileSync(path.join(__dirname, file), path.join(output, file));
 createSourceArchive(path.join(output, 'downloads', 'little-town-source.zip'));
+fs.copyFileSync(path.join(output,'downloads','little-town-source.zip'),path.join(output,'downloads','finora.zip'));
 const modules=[['BankData','bank-data.js'],['BankEngine','bank-engine.js'],['QuestEngine','quest-engine.js'],['AIService','ai-service.cjs']];
 const aliases="const require=n=>({'./bank-data.js':BankData,'./bank-engine.js':BankEngine,'./quest-engine.js':QuestEngine}[n]);";
 const bundle=modules.map(([name,file])=>`const ${name}=(()=>{const module={exports:{}};${name==='AIService'?aliases:''}\n${fs.readFileSync(path.join(__dirname,file),'utf8')}\nreturn module.exports;})();`).join('\n')+'\n'+fs.readFileSync(path.join(__dirname,'worker-entry.js'),'utf8');

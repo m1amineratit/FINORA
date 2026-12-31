@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 315">
+<defs>
+<linearGradient id="soil" x2="0" y2="1"><stop stop-color="#ae77b5"/><stop offset="1" stop-color="#674799"/></linearGradient>
+<linearGradient id="grass" x2=".15" y2="1"><stop stop-color="#c6f481"/><stop offset="1" stop-color="#65da95"/></linearGradient>
+<linearGradient id="wall" x2=".85" y2=".15"><stop stop-color="#fff9ee"/><stop offset=".68" stop-color="#ffe9dc"/><stop offset=".7" stop-color="#edbcca"/></linearGradient>
+<linearGradient id="roof" x2=".8" y2=".3"><stop stop-color="#be98ff"/><stop offset="1" stop-color="#7340d4"/></linearGradient>
+<g id="tree"><rect x="-4" y="-17" width="8" height="21" fill="#865e74"/><path fill="#189e81" d="M0-61Q-33-10-15-6Q0 1 15-6Q31-10 0-61"/><path fill="#30c688" d="M0-61Q-22-28-18-18Q-6-16 0-20Z"/><path fill="#75e992" d="M0-65Q-20-35-12-34L7-38Z"/></g>
+<g id="coin"><circle cx="3" cy="3" r="17" fill="#ed8d29"/><circle r="17" fill="#ffe574"/><circle r="13" fill="#ffb532" stroke="#fff298" stroke-width="2"/><path fill="#fff9bb" d="M0-10L7 0 0 10-7 0z"/></g>
+<g id="tower"><rect x="-21" y="-77" width="42" height="77" rx="4" fill="url(#wall)"/><path d="M-24-76H24V-65H-24Z" fill="#e6a9c3"/><path d="M-29-74L0-135 29-74Q0-69-29-74" fill="url(#roof)"/><path d="M0-135L9-73H28Z" fill="#5e38bd"/><path d="M-7-35V-48Q0-63 7-48V-35Z" fill="#665299"/><circle cy="-134" r="4" fill="#ffb34f"/><path d="M0-134V-163" stroke="#7550ba" stroke-width="3"/><path d="M1-164Q12-169 28-157L1-148" fill="#fc6b78"/></g>
+<path id="spark" d="M0-12L3-3 11 0 3 3 0 12-3 3-11 0-3-3Z" fill="#fff"/>
+</defs>
+<path fill="white" opacity=".83" d="M195 110q3-14 21-14 9-35 41-13 20-35 48-2 19-3 25 15 16-2 26 14Z M34 166q7-17 24-14 14-29 39-8 24-1 27 22Z"/>
+<ellipse cx="219" cy="294" rx="105" ry="9" fill="#8563d9" opacity=".15"/>
+<path fill="url(#soil)" d="M71 211L89 249 114 256 138 275 176 280 200 292 259 279 282 265 319 256 347 218 326 192 101 188Z"/>
+<path fill="#85529f" d="M106 230L138 275 176 280 160 236 191 238 200 292 259 279 279 234Z"/>
+<ellipse cx="209" cy="209" rx="141" ry="52" fill="#35b796"/>
+<ellipse cx="209" cy="199" rx="141" ry="49" fill="url(#grass)"/>
+<path d="M209 193C161 216 285 213 206 247L173 246C255 212 130 228 206 190" fill="#ffe5a1"/>
+<use href="#tree" transform="translate(299 182) scale(1.16)"/><use href="#tree" transform="translate(126 189) scale(.95)"/>
+<use href="#tower" transform="translate(214 183) scale(1.05)"/>
+<path d="M151 193V143H179V153H196V142H230V153H258V143H280V193Z" fill="url(#wall)"/>
+<use href="#tower" transform="translate(161 193) scale(.73)"/><use href="#tower" transform="translate(267 193) scale(.73)"/>
+<path d="M181 204V157L214 134 247 157V204Z" fill="url(#wall)"/>
+<path d="M174 158L214 124 255 158 248 164 214 138 180 164Z" fill="#8251e5"/>
+<path d="M196 204V185A18 18 0 0 1 232 185V204" fill="#8c5697" stroke="#ffbd73" stroke-width="5"/>
+<path d="M214 170V204M199 190H229" stroke="#5b4588" stroke-width="3"/><circle cx="221" cy="191" r="3" fill="#ffc941"/>
+<path fill="#ffb537" d="M214 141l4 8 8 1-6 6 1 8-7-4-7 4 1-8-6-6 8-1z"/>
+<use href="#tree" transform="translate(95 208) scale(.77)"/><use href="#tree" transform="translate(123 220) scale(.61)"/><use href="#tree" transform="translate(302 221) scale(1.13)"/><use href="#tree" transform="translate(332 206) scale(.64)"/>
+<path d="M134 212l25 9v17l-25-9z" fill="#c2773c"/><path d="M159 221l12-6v16l-12 7z" fill="#844371"/><path d="M134 212q4-14 15-10l21 7 1 6-12 7z" fill="#ffb443"/><path d="M137 214l22 7 11-5m-23-12-1 28" fill="none" stroke="#ffea7a" stroke-width="4"/>
+<use href="#coin" transform="translate(74 105) rotate(-22) scale(.85 1.05)"/><use href="#coin" transform="translate(325 52) rotate(25) scale(.72 .91)"/><use href="#coin" transform="translate(349 258) rotate(25) scale(.95 1.2)"/>
+<use href="#spark" x="99" y="70"/><use href="#spark" x="310" y="113"/><use href="#spark" x="52" y="242"/><use href="#spark" x="273" y="46"/>
+<g fill="#fffab4"><circle cx="134" cy="196" r="3"/><circle cx="143" cy="198" r="2"/><circle cx="261" cy="223" r="3"/><circle cx="270" cy="218" r="2"/><circle cx="279" cy="215" r="3"/></g></svg>

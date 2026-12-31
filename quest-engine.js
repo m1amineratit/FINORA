@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
   const rewardCatalog=[
-    {id:'card-dining',group:'card',brand:'Dining offer',title:'15% at a participating restaurant',eligibility:'Demo CBI Mastercard holders',terms:'Minimum AED 100 purchase; maximum AED 30 discount. Single use.',expiry:'2026-12-31',required:0,icon:'restaurant',color:'#79274f'},
+    {id:'card-dining',group:'card',brand:'Dining offer',title:'15% at a participating restaurant',eligibility:'Demo cardholders',terms:'Minimum AED 100 purchase; maximum AED 30 discount. Single use.',expiry:'2026-12-31',required:0,icon:'restaurant',color:'#79274f'},
     {id:'card-travel',group:'card',brand:'Travel offer',title:'10% off a hotel booking',eligibility:'Demo cardholders booking through the eligible channel',terms:'Selected properties only; maximum AED 100 discount. Single use.',expiry:'2026-12-31',required:0,icon:'globe',color:'#426b91'},
     {id:'quest-discovery',group:'quest',brand:'Discovery unlock',title:'Illustrative merchant discount coupon',eligibility:'Complete a discovery Quest',terms:'Prototype eligibility only. Offer details would be confirmed by the merchant.',expiry:'2026-12-31',required:1,icon:'gift',color:'#83618e'},
     {id:'quest-explorer',group:'quest',brand:'Explorer unlock',title:'Illustrative transport offer',eligibility:'Complete two discovery Quests',terms:'Prototype eligibility only. No cash value or guaranteed transport credit.',expiry:'2026-12-31',required:2,icon:'car',color:'#338c83'},
