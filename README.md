@@ -7,6 +7,8 @@
     &nbsp; · &nbsp;
     <a href="https://little-town-game.amineratit6.chatgpt.site/#quest">Explore Money Quest</a>
     &nbsp; · &nbsp;
+    <a href="#missions-and-rewards">Missions and rewards</a>
+    &nbsp; · &nbsp;
     <a href="#run-locally">Run locally</a>
   </p>
 </div>
@@ -17,10 +19,11 @@ The demo uses 48 fictional transactions from August 2026. No sign-in or bank con
 
 ## Try it in two minutes
 
-1. On **Home**, select **Play Money Quest** and visit the **Coffee Shop**.
-2. Guess the monthly total. Select **See all 17 transactions** to review the purchases behind the answer.
-3. Choose **I see the pattern** and follow **Next discovery** through food delivery and dining. Finish the path to unlock a badge and demo offers in **Rewards**.
-4. Return to the Coffee Shop. Tap **Simulate**, adjust the slider and choose **Explain this with Fin**. You can also ask a follow-up from [Companion](https://little-town-game.amineratit6.chatgpt.site/#companion) in the banking demo.
+1. On **Home**, select **Play Money Quest** and visit the **Coffee Shop**. Guess the monthly total, then open **See all 17 transactions** to check the result.
+2. Return to the discovery and tap **Ask Fin**. Try *Which coffee shop did I visit most?* Then ask *How did my coffee spending compare with July?* July has category totals only.
+3. Select **Try a simulation** and set the slider to 20%. Choose **Explain this with Fin** to ask about that exact scenario. **Back** restores the slider value.
+4. Close the tool, choose **I see the pattern**, then follow **Next discovery** through delivery and dining. Finish the path to earn the **Money Detective** badge.
+5. Visit **Rewards** in town and claim a demo coupon. Return to the bank’s [Rewards page](https://little-town-game.amineratit6.chatgpt.site/#rewards) to see the same coupon and XP balance.
 
 <details>
 <summary>Reveal the coffee total and the simulation</summary>
@@ -34,27 +37,39 @@ The 17 coffee purchases total **AED 487**. Reducing that category by 20% would l
 | Income | AED 12,000.00 | AED 12,000.00 |
 | Monthly surplus | AED 2,773.00 | AED 2,870.40 |
 
-The simulation leaves the ledger, XP and reward eligibility unchanged.
+Moving the slider only changes the preview. Selecting **Finish simulation mission** earns 10 XP once, regardless of the amount you choose.
 
 </details>
 
 ## Explore the town
 
-The bank dashboard remains the starting screen. Inside Money Quest, tap **Ask Fin** beside the monthly total or open it from a building for questions about that location. Insights, simulations, rewards and results open over the same map. Close the tool to return to your current discovery.
+Finora opens on the bank dashboard. Inside Money Quest, **Ask Fin**, **Financial insights**, simulations and rewards open over the existing map. Close a tool to resume the same discovery without moving your character. The [banking companion](https://little-town-game.amineratit6.chatgpt.site/#companion) remains available outside the game.
 
-| Location | What you can discover |
+| Location | What to try |
 | --- | --- |
-| Money Hub | Monthly income, expenses, purchase count and surplus |
-| Coffee Shop | How repeated purchases add up |
-| Restaurant | The difference between ordering delivery and dining out |
-| Market | Grocery and shopping totals, July comparisons and transaction evidence |
-| Academy | Personalized questions, short explanations and learning quizzes |
-| Savings House | Monthly surplus and a simulation of 12 equal savings deposits |
-| Rewards | Offers unlocked by completing discoveries |
+| Money Hub | Open **Financial insights**. Compare income, expenses and surplus, then select a category to inspect its transactions. |
+| Coffee Shop | Predict the total, compare July with August and ask Fin about repeat purchases. |
+| Restaurant | Switch between **Food delivery** and **Restaurants**. Simulate a change to either category. |
+| Market | Compare grocery and shopping totals separately. Check the purchases behind each one. |
+| Academy | Pick a topic, answer a personalized quiz and read the explanation. |
+| Savings House | Select **Set a goal**. A monthly deposit of AED 500 leaves AED 2,273 unallocated in August and totals AED 6,000 after 12 equal deposits without interest. |
+| Rewards | Check unlocked offers, eligibility, expiry dates, saved coupons and your badge. |
 
-Each prediction earns 25 XP, each reflection earns 15 XP, and finishing the path earns 50 XP. That adds up to **170 XP**, plus 5 XP for each first visit. Correct and incorrect predictions earn the same amount. XP has no cash value. All offers and coupon codes are illustrative.
+## Missions and rewards
 
-Five optional activities in **Missions** pay 10 XP each, once per activity. Compare delivery and dining, identify the largest discretionary category, count recurring expenses, complete a simulation or answer an Academy quiz. These activities leave the original coupon conditions unchanged. The bank and game use the same XP, badge and coupon records.
+The mission prompt below the map points to your next discovery. The three main discoveries earn **170 XP** in total. Each prediction earns 25 XP, each reflection earns 15 XP and finishing the path earns 50 XP. Each first building visit adds 5 XP.
+
+Open **Missions** for five optional activities. Each awards **10 XP once**, for up to **50 bonus XP**. Correct and incorrect guesses earn the same amount.
+
+| Bonus mission | Objective |
+| --- | --- |
+| Delivery detective | Compare delivery spending with dining out. |
+| Where did it go? | Identify the largest discretionary spending category. |
+| Pattern hunter | Count the expenses marked as recurring. |
+| Future explorer | Complete a spending or savings simulation. |
+| Academy quiz | Answer a learning question on any available topic. |
+
+**Reward unlocks** depend on completing discoveries. The first unlocks a demo merchant coupon, the second unlocks a transport offer, and finishing all three unlocks a bonus loyalty opportunity. Bonus missions and simulated savings do not change eligibility. Claiming a demo coupon costs no XP. All offers are illustrative and XP has no cash value.
 
 Progress is saved in the current browser. For a fresh walkthrough, open **Profile → Settings → Reset demo progress**.
 
@@ -94,7 +109,9 @@ The dashboard, game and companion share [one ledger](./bank-data.js). The [finan
 | `GET /api/money-quest` | Select spending patterns and prepare all three discovery packs in one generation request. Reuse validated lessons while the financial summary, model and content version remain unchanged. |
 | `POST /api/ask` | Screen the question, select relevant figures, and validate the answer against named facts. Reuse cached answers for matching questions, context and figures. |
 
-Quest generation uses aggregated statistics. Ask Fin also sends the screened question and a compact description of the previous turn. The backend excludes the customer's identity, account identifiers and individual transaction records from the financial context. Use fictional details in prompts.
+Moving a simulation slider runs the financial engine locally. Only **Explain this with Fin** requests a generated explanation for that scenario. The ledger stays unchanged.
+
+Quest generation uses aggregated statistics. Ask Fin also sends the screened question and a short description of the active topic. For the coffee shop example, the server counts repeat visits and inserts the merchant name after validating the response. The model receives a placeholder and the visit count. The financial summary excludes customer identity, account identifiers and individual transaction records. Use fictional details in prompts.
 
 The local cache lives in `.local/ai-cache.sqlite`. The hosted Worker uses D1. Both use the checked-in [database migration](./drizzle/). The source download uses an [explicit file list](./source-archive.cjs) that excludes credentials, local caches and Git history.
 
