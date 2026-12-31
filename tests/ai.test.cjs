@@ -77,3 +77,35 @@ test('pattern selection follows actual transaction frequency instead of a fixed 
  const p=structuredClone(profile);p.categories.coffee.count=2;p.categories.delivery.count=18;
  assert.equal(F.detect(p)[0].category,'delivery');
 });
+
+test('scenario deltas in fils leave the original ledger intact',()=>{
+ const before=JSON.stringify(profile);
+ for(const [id,expected] of [['coffee',287040],['delivery',293700],['recurring',376260]])assert.equal(F.insight(profile,'cut',id,20).rows.at(-1)[1],expected);
+ assert.equal(F.insight(profile,'save','all',500).rows.at(-1)[1],600000);
+ assert.equal(JSON.stringify(profile),before);
+ for(const bad of [-1,0,101,0.2])assert.throws(()=>F.insight(profile,'cut','coffee',bad))
+});
+test('guide restricts tool paths and uses offline results',async t=>{
+ const cache=new A.SqlCache(database(t));let calls=0;
+ const run=path=>A.companion('/api/guide/'+path,env,cache,async()=>{calls++;throw Error()});
+ for(const bad of ['execute/all/0','cut/customer/20','cut/coffee/200','summary/all/0/extra'])assert.equal((await run(bad)).status,400);
+ assert.equal((await (await run('cut/coffee/25')).json()).guide,null);assert.equal(calls,0);
+ for(let i=0;i<2;i++)assert.equal((await (await run('cut/coffee/20')).json()).rows[3][1],287040);
+ assert.equal(calls,1)
+});
+test('guide sends a minimal result, validates model selection and caches it',async t=>{
+ const cache=new A.SqlCache(database(t));let calls=0;
+ const run=()=>A.companion('/api/guide/category/delivery/0',env,cache,async(_,options)=>{
+ calls++;const req=JSON.parse(options.body);assert.doesNotMatch(req.input,/Adam|merchant|evidence|customer|Deliveroo|income|card/i);
+ const guide={why:'Delivery totals bring separate purchases together.',topic:'delivery',explanation:'comparison',reflection:req.text.format.schema.properties.reflection.enum[0]};
+ return Response.json({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify(guide)}]}]})});
+ for(let i=0;i<2;i++)assert.equal((await (await run()).json()).guide.topic,'delivery');
+ assert.equal(calls,1)
+});
+test('adaptive selection follows missed answers and skips completed lessons',()=>{
+ const qs=Q.questionSpecs(profile),s=Q.fresh();
+ assert.equal(Q.recommend(qs,s,'restaurants'),qs[2]);
+ s.read.push(qs[0].id);s.answers[qs[0].id]=25000;
+ assert.equal(Q.recommend(qs,s,'restaurants'),qs[1]);
+ s.answers[qs[0].id]=48700;assert.equal(Q.recommend(qs,s,'restaurants'),qs[2])
+});

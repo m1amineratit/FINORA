@@ -5,3 +5,5 @@
 .account-compact>span:first-child{gap:6px;flex-wrap:wrap;max-width:195px}.account-suffix{font-size:11px;color:#99adc5}.bank-screen>p,.bank-dialog>p{font-size:16px}.bank-nav button{font-size:12px}.quick-actions button{font-size:14px}
 
 .reward-card small{display:block;font-size:11px;line-height:1.5;color:var(--muted,#647080);margin-top:8px}.points-card p{margin-top:12px}.reward-card .reward-cost{display:block;margin-top:12px}
+
+.companion-entry{display:flex;align-items:center;gap:10px;width:100%;padding:14px;background:#e6f5f3;color:#175c61;text-align:left;border-radius:16px;margin-top:14px;font-weight:700}.companion-entry small{display:block;font-weight:500;font-size:12px;margin-top:4px}.companion-entry span{flex:1}.ask-chips{display:flex;gap:6px;flex-wrap:wrap}.ask-chips button{border-radius:20px;background:#e6f5f3;color:#175c61;padding:9px;font-size:12px}#ask-form,details.surface{margin:14px 0}details summary{cursor:pointer;font-weight:bold}#sim-form .input{margin-top:10px}.surface h3{overflow-wrap:anywhere}

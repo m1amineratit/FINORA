@@ -64,6 +64,13 @@
   function eligible(s,reward,asOf='2026-09-01'){return !!reward&&reward.expiry>=asOf&&(reward.group==='card'||s.read.length>=reward.required&&(reward.required<3||s.completed));}
   function redeem(s,id){const reward=rewardCatalog.find(r=>r.id===id);if(!eligible(s,reward)||s.redemptions.some(r=>r.id===id))return {ok:false};const r={id,code:'DEMO-'+id.toUpperCase()+'-'+String(s.redemptions.length+1).padStart(3,'0')};s.redemptions.push(r);return {ok:true,...r};}
   function context(data,profile,content,state,sessionId){return {version:1,sessionId,player:{name:data.customer.firstName,xp:state.xp,level:Math.floor(state.xp/400)+1},period:data.period,periodLabel:data.periodLabel,currency:'AED',financial_state:{income:profile.income,expenses:profile.expenses,surplus:profile.surplus,savings_rate:profile.savingsRate,savings_balance:data.accounts.savings.balance},categories:profile.categories,personalized_content:content,progress:{answers:state.answers,read:state.read,completed:state.completed},transactions:data.transactions.filter(t=>t.direction==='debit'),amount_unit:'fils'};}
-  const api={rewardCatalog,questionSpecs,contentInput,validateContent,personalize,load,fresh,restore,applyEvent,eligible,redeem,context};
+function recommend(qs,progress,preferred){
+ const pending=qs.filter(q=>!progress.read.includes(q.id));
+ const last=qs.find(q=>q.id===progress.read.at(-1));
+ const needsReview=last&&progress.answers[last.id]!==last.actual;
+ const topic=needsReview?last.ai?.next_topic:preferred||last?.ai?.next_topic;
+ return pending.find(q=>Object.hasOwn(progress.answers,q.id))||pending.find(q=>q.category===topic)||pending[0]
+}
+  const api={recommend,rewardCatalog,questionSpecs,contentInput,validateContent,personalize,load,fresh,restore,applyEvent,eligible,redeem,context};
   if(typeof module!=='undefined')module.exports=api;else root.QuestEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

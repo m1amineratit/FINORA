@@ -67,13 +67,51 @@ async function personalize({env,cache,fetcher=fetch,now=Date.now(),data=Data}){
     return fallback(profile,'unavailable',hash);
   }
 }
+async function companion(path,env,cache,fetcher=fetch){
+ const [, , ,action,id,n,...extra]=path.split('/');
+ const value=Number(n),p=Finance.analyze(Data);
+ let result;
+ try{
+ if(extra.length||!['summary','compare','patterns','category','cut','save'].includes(action)||!['category','cut'].includes(action)&&id!=='all'||String(value)!==n||!['cut','save'].includes(action)&&value!==0)throw Error();
+ result=Finance.insight(p,action,id,value)
+ }catch{return new Response('Unsupported scenario',{status:400})}
+ const respond=(guide=null)=>Response.json({...result,guide},{headers:{'Cache-Control':'no-store'}});
+ if(!cache||!env.OPENAI_API_KEY)return respond();
+ // Only fixed scenarios can incur provider costs. Custom amounts stay local.
+ if(action==='save'&&value!==500||action==='cut'&&value!==20)return respond();
+ const model=env.OPENAI_MODEL||'gpt-6-luna',input={action,id,unit:'AED',facts:result.rows.map(([k,v])=>[k,v/100]),context:result.note};
+ const topics=['coffee','delivery','restaurants'];
+ const prompts=['Which purchases do you remember most clearly?','How does the monthly total compare with your expectations?','Which part of your surplus would still be available?','What changed between the two months?','Which regular bills did you expect to see?'];
+ const check=o=>{
+ exactKeys(o,['topic','reflection','explanation','why']);
+ text(o.why,150);if(/\{|}|\b(must|should|invest|buy|sell|AED|guaranteed|always|never)\b/i.test(o.why))throw Error();
+ if(!topics.includes(o.topic)||!prompts.includes(o.reflection)||!['frequency','comparison','simulation','recurring','summary'].includes(o.explanation))throw Error();
+ return o};
+ const key=await fingerprint({agent:1,input},model),now=Date.now();
+ try{
+ const row=await cache.get(key);
+ if(row?.status==='ready')return respond(check(JSON.parse(row.content)));
+ if(!await cache.acquire(key,now))return respond();
+ }catch{return respond()}
+ try{
+ const schema=schemaObject({why:string,topic:{type:'string',enum:topics},reflection:{type:'string',enum:prompts},explanation:{type:'string',enum:['frequency','comparison','simulation','recurring','summary']}});
+ const r=await fetcher('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+env.OPENAI_API_KEY,'Content-Type':'application/json'},signal:AbortSignal.timeout(9000),body:JSON.stringify({model,store:false,reasoning:{effort:'none'},max_output_tokens:180,instructions:'In why, write a single brief educational observation about this tool result under 150 characters. No numeric or spelled numbers, advice, directions, predictions, placeholders, or new financial facts. Interpret the verified financial tool result. Choose the most relevant explanation lens, reflection and next learning activity. For hypothetical outcomes use simulation. Prefer the matching activity if supported.',input:JSON.stringify(input),text:{format:{type:'json_schema',strict:true,name:'guide',schema}}})});
+ if(!r.ok)throw Error();
+ const body=await r.json();
+ if(body.status!=='completed')throw Error();
+ const guide=check(JSON.parse(body.output.flatMap(x=>x.content||[]).find(x=>x.type==='output_text').text));
+ await cache.finish(key,JSON.stringify(guide),'ready',now);
+ return respond(guide)
+ }catch{try{await cache.finish(key,null,'fallback',now)}catch{}return respond()}
+}
 async function handle(request,env,cache){
   const url=new URL(request.url);
-  if(url.pathname!=='/api/money-quest')return new Response('Not found',{status:404});
+  if(!url.pathname.startsWith('/api/guide/')&&url.pathname!=='/api/money-quest')return new Response('Not found',{status:404});
   if(request.method!=='GET'||url.search)return new Response('Unsupported request',{status:400});
   const origin=request.headers.get('Origin');if(origin&&origin!==url.origin)return new Response('Forbidden',{status:403});
   if(request.headers.get('Sec-Fetch-Site')==='cross-site')return new Response('Forbidden',{status:403});
+  if(url.pathname.startsWith('/api/guide/'))return companion(url.pathname,env,cache);
   const result=await personalize({env,cache});
   return Response.json(result,{headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 }
-module.exports={safeContext,fingerprint,validate,fallback,personalize,handle,SqlCache,VERSION};
+module.exports={companion,safeContext,fingerprint,validate,fallback,personalize,handle,SqlCache,VERSION};

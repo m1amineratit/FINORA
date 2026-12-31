@@ -11,7 +11,7 @@ An independent hackathon concept inspired by Commercial Bank International UAE. 
 Requires Node.js 22.13 or later (local SQLite cache). Run npm install to install the migration tools.
 
 - `npm start` (or `node server.cjs`): open http://localhost:4173.
-- `npm test` (or `node --test tests/*.test.cjs`): 40 financial, game, privacy, cache and failure checks.
+- `npm test` (or `node --test tests/*.test.cjs`): 44 financial, game, privacy, cache and failure checks.
 - `npm run build` (or `node build.cjs`): generate the deployable `dist/client` and `dist/server` folders and complete source ZIP.
 - On Windows PowerShell, use `npm.cmd` if the system blocks `npm.ps1`.
 
@@ -108,3 +108,11 @@ The Worker, client assets and schema migrations are packaged for deployment. Onl
 Quest XP starts at 1,240 (level 4; 400 XP per level). Predictions earn 25 XP, reflections 15 XP and path completion 50 XP. Coupon eligibility depends on completed discoveries, never spending less or choosing the correct answer. Bank loyalty points are a separate concept with no fabricated customer balance. All card offers and Money Quest coupons are explicitly illustrative, have eligibility/expiry/terms, and generate unusable local DEMO codes.
 
 Existing version-1 saves migrate to version 2 without losing discoveries or card preferences. Legacy vouchers are archived; old point balances are not converted into financial value. The original standalone game remains unchanged. All dates and expiry evaluation follow the fixed demo as-of date.
+
+## Deriv hackathon upgrade
+
+Run npm start with Node 22.13+ and open Home → Money Companion. Try Coffee spending, then What if I cut it by 20%? The August demo surplus changes from AED 2,773 to AED 2,870.40 in the simulation. Try the monthly deposit control with AED 500 to see the remaining allocation and a year of deposits. No balances change. The three most recent prompts remain in memory until reload or demo reset.
+
+The browser maps supported English phrases to fixed actions. bank-engine.js computes summaries, comparisons, category and recurring totals, frequency and hypothetical results in fils. GET /api/guide/{action}/{category}/{value} validates canonical parameters and recomputes the result from the fictional ledger. Raw prompts never leave the browser. Only baseline queries, 20% reductions and AED 500 deposits can request interpretation. Other amounts use local explanations. Each allowed combination uses the existing persistent lease, hourly failure cooldown and three-attempt ceiling. No provider call without storage or a secret. The model chooses a lens, reflection and discovery and writes a short observation. Numeric output is rejected. Wording is educational and is not independently fact-checked for every semantic claim.
+
+Open Money Quest from the companion and follow the map insight or Academy. The three existing scored discoveries remain available. Recommendations prioritize unfinished answers, use the generated next topic after a missed prediction and otherwise consider the companion topic. Later predictions include an estimation challenge or a hint. XP and coupon rules are unchanged. Additional spending categories support exploration in the companion only. Free-form general advice, real accounts and forecasting are outside this prototype.

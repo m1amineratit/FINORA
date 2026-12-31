@@ -33,6 +33,21 @@
   }
   function evidence(data,ids){const allowed=new Set(ids);return data.transactions.filter(t=>allowed.has(t.id));}
   function reconcile(data,p){return data.accounts.current.openingBalance+p.income-p.expenses===data.accounts.current.balance;}
-  const api={analyze,detect,privacyContext,evidence,reconcile,percent};
+function insight(p,action,id,value){
+ const c=p.categories[id],base=p.surplus;
+ if(action==='summary')return {rows:[['Income',p.income],['Expenses',p.expenses],['Surplus',base]],note:'Surplus is what remains after expenses. It may still be in your current account.'};
+ if(action==='compare')return {rows:[['July',p.previousExpenses],['August',p.expenses],['Difference',p.expenses-p.previousExpenses]],note:'These are monthly expense totals. Two months alone cannot establish a trend.'};
+ if(action==='patterns'){
+ const top=Object.values(p.categories).filter(x=>x.type==='discretionary').sort((a,b)=>b.count-a.count)[0];
+ return {rows:[[top.name,top.amount],['Average purchase',top.average]],note:`${top.count} purchases made ${top.name.toLowerCase()} your most frequent discretionary category.`}}
+ if(action==='save'&&Number.isInteger(value)&&value>0&&value<=100000)return {rows:[['Monthly surplus',base],['Set aside',value*100],['Unallocated',base-value*100],['After 12 months',value*1200]],note:'Assumes equal monthly deposits with no interest. Setting money aside does not change expenses.'};
+ if(!['category','cut'].includes(action)||!['coffee','delivery','restaurants','shopping','groceries','transport','entertainment','recurring'].includes(id))throw Error('Unsupported topic');
+ const amount=id==='recurring'?p.recurringTotal:c.amount;
+ if(action==='category')return id==='recurring'?{rows:[['Recurring expenses',amount]],note:`${p.recurring.length} bills and subscriptions are marked recurring.`}:{rows:[['July',c.previous],['August',amount],['Average purchase',c.average]],note:`${c.count} ${c.name.toLowerCase()} transactions in August.`};
+ if(!Number.isInteger(value)||value<1||value>100)throw Error('Invalid percentage');
+ const delta=Math.round(amount*value/100);
+ return {rows:[['Original spending',amount],['Simulated spending',amount-delta],['Original surplus',base],['Simulated surplus',base+delta]],note:`A ${value}% reduction would free AED ${(delta/100).toFixed(2)} for the month if everything else stayed the same.`}
+}
+  const api={insight,analyze,detect,privacyContext,evidence,reconcile,percent};
   if(typeof module!=='undefined')module.exports=api;else root.BankEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
