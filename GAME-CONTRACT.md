@@ -14,7 +14,7 @@ The same-origin iframe sends `{type: 'finora:ready'}`. The shell replies with `{
 
 The context contains `version: 1`, `sessionId`, `amount_unit: 'fils'`, `currency: 'AED'`, `period`, `periodLabel`, `player` (name, XP, level), `financial_state`, `categories`, `personalized_content`, `progress`, and the fictional expense `transactions` used for evidence. `QuestEngine.context` is the authoritative constructor.
 
-The Market maps to groceries. Coffee Shop maps to coffee. Restaurant presents food delivery and restaurant dining separately. Money Hub includes every expense. Academy hosts pending discoveries. Savings House explains the computed surplus without budgeting or moving funds.
+The Market covers groceries and shopping. Coffee Shop maps to coffee. Restaurant presents food delivery and restaurant dining separately. Money Hub includes every expense. Academy hosts learning quizzes by topic. Savings House explains the computed surplus and simulates a monthly savings goal.
 
 ## Events
 
@@ -25,12 +25,17 @@ The game sends `{type: 'finora:event', sessionId, payload}`. Supported payloads:
 {event: 'question_answered', question_id: 'coffee-awareness', answer: 25000}
 {event: 'learning_card_viewed', question_id: 'coffee-awareness'}
 {event: 'area_completed', area: 'coffee'}
+{event: 'activity_completed', activity: 'dining', answer: 'delivery'}
 {event: 'quest_completed'}
 ```
 
 The shell validates the question and offered answer, orders reflection after a prediction, deduplicates events, and computes rewards itself. The game cannot supply an XP amount. The shell returns updated context after each accepted event. Three guesses earn 75 XP, three reflections earn 45 XP, and completion earns 50 XP. Accuracy does not affect the reward. Exploring a unique area earns 5 XP. Replaying cannot duplicate rewards for this fixed August quest.
 
-`{type: 'finora:bank-navigation', sessionId, route}` can request `rewards`, `complete`, `privacy`, or `stats`. Other destinations are rejected.
+The embedded adapter requests tools with `{type: 'finora:bank-navigation', sessionId, route, category}`. The shell allows companion, simulate, stats, transactions, rewards, complete and privacy. It validates the category and opens a modal while the game stays mounted. The shell can send `finora:command` with the session ID and an action of `map` or `next`. Only an explicit exit or navigation away unloads the map.
+
+The context includes optional missions, completed activities and a count of unclaimed quest offers. The shell validates each activity against the ledger, supported scenarios or quiz choices and grants 10 XP once per activity. None affects coupon eligibility. The same save is used by both views.
+
+In-game Ask Fin uses the existing `/api/ask` endpoint. A new building conversation starts with a topic descriptor. A merchant-frequency question can use the leading category merchant's visit count. The server substitutes the matching name after validating the response. The provider receives a placeholder and count. Slider changes call the local financial engine only.
 
 ## Personalization boundary
 

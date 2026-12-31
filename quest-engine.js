@@ -40,9 +40,30 @@
       return {...result,questions};
     }catch{return {source:'demo',status:'unavailable',questions:questionSpecs(profile)};}
   }
-  const fresh=()=>({version:2,xp:1240,answers:{},read:[],explored:[],completed:false,events:[],redemptions:[],legacyRedemptions:[],cards:{frozen:false,online:true,international:false,limit:5000},consent:false});
-  function restore(raw){const s=fresh();if(!raw||![1,2].includes(raw.version))return s;for(const k of ['xp'])if(Number.isSafeInteger(raw[k])&&raw[k]>=0&&raw[k]<100000)s[k]=raw[k];if(raw.version===1)s.xp+=640;s.legacyRedemptions=raw.version===1?(raw.redemptions||[]):(raw.legacyRedemptions||[]);s.answers=Object.fromEntries(Object.entries(raw.answers||{}).filter(([k,v])=>['coffee-awareness','delivery-awareness','restaurant-awareness'].includes(k)&&Number.isSafeInteger(v)&&v>=0));s.read=[...new Set((raw.read||[]).filter(id=>id in s.answers))];s.explored=[...new Set((raw.explored||[]).filter(id=>['coffee','restaurant','market','hub','academy','savings','rewards'].includes(id)))];s.completed=raw.completed===true&&s.read.length===3;s.redemptions=(raw.redemptions||[]).filter(r=>rewardCatalog.some(x=>x.id===r.id)&&typeof r.code==='string').slice(0,20);s.events=Array.isArray(raw.events)?raw.events.slice(-100):[];if(raw.cards){for(const k of ['frozen','online','international'])s.cards[k]=raw.cards[k]===true;if(Number.isInteger(raw.cards.limit)&&raw.cards.limit>=0&&raw.cards.limit<=10000)s.cards.limit=raw.cards.limit;}s.consent=raw.consent===true;return s;}
-  function applyEvent(s,event,questions){
+  // Optional activities share the existing XP ledger and can each pay out once.
+  const activityIds=['quiz','simulation','largest','recurring','dining'];
+  function challenges(p){
+    const discretionary=Object.values(p.categories).filter(c=>c.type==='discretionary');
+    const highest=[...discretionary].sort((a,b)=>b.amount-a.amount)[0];
+    const dining=[p.categories.delivery,p.categories.restaurants];
+    const amount=n=>'AED '+(n/100).toLocaleString('en',{maximumFractionDigits:2});
+    const choice=c=>({id:c.id,label:c.name});
+    return [
+      {id:'dining',title:'Delivery detective',question:'Which cost more in August?',
+       choices:[...dining.map(choice),{id:'same',label:'They were equal'}],
+       correct:dining[0].amount===dining[1].amount?'same':dining[dining[0].amount>dining[1].amount?0:1].id,
+       explanation:dining.map(c=>c.name+' · '+amount(c.amount)).join('  /  '),topic:'delivery'},
+      {id:'largest',title:'Where did it go?',question:'Which discretionary category had the highest total?',
+       choices:discretionary.map(choice),correct:highest.id,
+       explanation:highest.name+' accounted for '+amount(highest.amount)+' across '+highest.count+' purchases.',topic:highest.id},
+      {id:'recurring',title:'Pattern hunter',question:'How many August expenses were marked as recurring?',
+       choices:[...new Set([Math.max(0,p.recurring.length-2),p.recurring.length,p.recurring.length+2])].map(n=>({id:String(n),label:String(n)})),
+       correct:String(p.recurring.length),explanation:p.recurring.length+' recurring payments totaled '+amount(p.recurringTotal)+'.',topic:'recurring'}
+    ];
+  }
+  const fresh=()=>({version:2,activities:{},xp:1240,answers:{},read:[],explored:[],completed:false,events:[],redemptions:[],legacyRedemptions:[],cards:{frozen:false,online:true,international:false,limit:5000},consent:false});
+  function restore(raw){const s=fresh();if(!raw||![1,2].includes(raw.version))return s;for(const k of ['xp'])if(Number.isSafeInteger(raw[k])&&raw[k]>=0&&raw[k]<100000)s[k]=raw[k];if(raw.version===1)s.xp+=640;s.legacyRedemptions=raw.version===1?(raw.redemptions||[]):(raw.legacyRedemptions||[]);s.answers=Object.fromEntries(Object.entries(raw.answers||{}).filter(([k,v])=>['coffee-awareness','delivery-awareness','restaurant-awareness'].includes(k)&&Number.isSafeInteger(v)&&v>=0));s.read=[...new Set((raw.read||[]).filter(id=>id in s.answers))];s.explored=[...new Set((raw.explored||[]).filter(id=>['coffee','restaurant','market','hub','academy','savings','rewards'].includes(id)))];for(const id of activityIds)if(typeof raw.activities?.[id]==='string'&&/^[a-z0-9_-]{1,40}$/.test(raw.activities[id]))s.activities[id]=raw.activities[id];s.completed=raw.completed===true&&s.read.length===3;s.redemptions=(raw.redemptions||[]).filter(r=>rewardCatalog.some(x=>x.id===r.id)&&typeof r.code==='string').slice(0,20);s.events=Array.isArray(raw.events)?raw.events.slice(-100):[];if(raw.cards){for(const k of ['frozen','online','international'])s.cards[k]=raw.cards[k]===true;if(Number.isInteger(raw.cards.limit)&&raw.cards.limit>=0&&raw.cards.limit<=10000)s.cards.limit=raw.cards.limit;}s.consent=raw.consent===true;return s;}
+  function applyEvent(s,event,questions,profile){
     if(!event||typeof event.event!=='string')return {ok:false};
     let xp=0;const q=questions.find(q=>q.id===event.question_id);
     if(event.event==='question_answered'){
@@ -54,16 +75,30 @@
     }else if(event.event==='area_completed'){
       if(!['coffee','restaurant','market','hub','academy','savings','rewards'].includes(event.area)||s.explored.includes(event.area))return {ok:false};
       s.explored.push(event.area);xp=5;
+    }else if(event.event==='activity_completed'){
+      const {activity,answer}=event;
+      if(!activityIds.includes(activity)||Object.hasOwn(s.activities,activity))return {ok:false};
+      if(activity==='quiz'){
+        if(!q||!Number.isInteger(answer)||!q.ai?.mcq?.choices?.[answer])return {ok:false};
+      }else if(activity==='simulation'){
+        const saving=event.topic==='all';
+        if(!Number.isInteger(answer)||answer<1||answer>(saving?100000:100)||
+          (!saving&&!['coffee','delivery','restaurants','shopping','groceries','transport','entertainment','recurring'].includes(event.topic)))return {ok:false};
+      }else{
+        const challenge=profile&&challenges(profile).find(c=>c.id===activity);
+        if(!challenge?.choices.some(c=>c.id===answer))return {ok:false};
+      }
+      s.activities[activity]=String(answer);xp=10;
     }else if(event.event==='quest_completed'){
       if(s.completed||!questions.every(q=>s.read.includes(q.id)))return {ok:false};
       s.completed=true;xp=50;
     }else if(event.event!=='quest_started')return {ok:false};
-    s.xp+=xp;s.events.push({event:event.event,question_id:event.question_id,area:event.area,answer:event.answer,xp});s.events=s.events.slice(-100);
+    s.xp+=xp;s.events.push({event:event.event,activity:event.activity,question_id:event.question_id,area:event.area,answer:event.answer,xp});s.events=s.events.slice(-100);
     return {ok:true,xp,complete:s.completed};
   }
   function eligible(s,reward,asOf='2026-09-01'){return !!reward&&reward.expiry>=asOf&&(reward.group==='card'||s.read.length>=reward.required&&(reward.required<3||s.completed));}
   function redeem(s,id){const reward=rewardCatalog.find(r=>r.id===id);if(!eligible(s,reward)||s.redemptions.some(r=>r.id===id))return {ok:false};const r={id,code:'DEMO-'+id.toUpperCase()+'-'+String(s.redemptions.length+1).padStart(3,'0')};s.redemptions.push(r);return {ok:true,...r};}
-  function context(data,profile,content,state,sessionId){return {version:1,sessionId,player:{name:data.customer.firstName,xp:state.xp,level:Math.floor(state.xp/400)+1},period:data.period,periodLabel:data.periodLabel,currency:'AED',financial_state:{income:profile.income,expenses:profile.expenses,surplus:profile.surplus,savings_rate:profile.savingsRate,savings_balance:data.accounts.savings.balance},categories:profile.categories,personalized_content:content,progress:{answers:state.answers,read:state.read,completed:state.completed},transactions:data.transactions.filter(t=>t.direction==='debit'),amount_unit:'fils'};}
+  function context(data,profile,content,state,sessionId){return {version:1,sessionId,player:{name:data.customer.firstName,xp:state.xp,level:Math.floor(state.xp/400)+1},period:data.period,periodLabel:data.periodLabel,currency:'AED',financial_state:{income:profile.income,expenses:profile.expenses,surplus:profile.surplus,savings_rate:profile.savingsRate,savings_balance:data.accounts.savings.balance},categories:profile.categories,personalized_content:content,challenges:challenges(profile),unclaimed:rewardCatalog.filter(r=>r.group==='quest'&&eligible(state,r)&&!state.redemptions.some(v=>v.id===r.id)).length,progress:{answers:state.answers,read:state.read,completed:state.completed,activities:state.activities},transactions:data.transactions.filter(t=>t.direction==='debit'),amount_unit:'fils'};}
 function recommend(qs,progress,preferred){
  const pending=qs.filter(q=>!progress.read.includes(q.id));
  const last=qs.find(q=>q.id===progress.read.at(-1));
@@ -71,6 +106,6 @@ function recommend(qs,progress,preferred){
  const topic=needsReview?last.ai?.next_topic:preferred||last?.ai?.next_topic;
  return pending.find(q=>Object.hasOwn(progress.answers,q.id))||pending.find(q=>q.category===topic)||pending[0]
 }
-  const api={recommend,rewardCatalog,questionSpecs,contentInput,validateContent,personalize,load,fresh,restore,applyEvent,eligible,redeem,context};
+  const api={challenges,recommend,rewardCatalog,questionSpecs,contentInput,validateContent,personalize,load,fresh,restore,applyEvent,eligible,redeem,context};
   if(typeof module!=='undefined')module.exports=api;else root.QuestEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

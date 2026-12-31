@@ -36,3 +36,58 @@ h1,h2,h3,.money,.points-number{letter-spacing:-.04em;font-weight:800;line-height
 
 @media(max-width:410px){.bank-nav button:has(.compact) span:first-of-type{display:none}.bank-nav .compact{display:block}}
 @media(max-width:359px){.totals b{display:none}.island .primary{font-size:.76rem}.island .primary .i{width:18px}.island h2{font-size:1.22rem}.island p{font-size:.81rem}.ticks{font-size:.7rem}.legend button{gap:5px}.breakdown{gap:4%}.wheel small{font-size:.72rem}.xp{padding-inline:6px}}
+
+/* Money Quest tools occupy the same column as the map. Bank routes keep their layout. */
+#quest-tools{position:fixed;inset:auto 0 0;margin:0 auto;max-width:100%;width:min(100vw,500px);max-height:88dvh;border:0;background:var(--bg);border-radius:26px 26px 0 0;box-shadow:0 -12px 46px #163d352b;color:var(--ink);overflow:hidden;padding:0}
+#quest-tools[open]{display:flex;flex-direction:column}
+#quest-tools::backdrop{background:#142f3057;backdrop-filter:blur(2px)}
+#quest-tools .quest-tools-head{display:flex;align-items:center;gap:10px;padding:13px 17px 8px;flex:none}
+#quest-tool-name{font-size:1.28rem;font-weight:800;letter-spacing:-.035em}
+#quest-tools .icon-button{background:var(--soft);color:var(--primary);width:38px;height:38px}
+#quest-tool-close{margin-left:auto;font-size:24px}
+#quest-tool-body{flex:0 1 auto;padding-inline:17px;scrollbar-width:thin}
+#quest-tool-body .page{padding:0 0 max(20px,env(safe-area-inset-bottom))}
+#quest-tools .page-title{margin-bottom:14px}
+#quest-tools .page-title p{margin-top:0;font-size:.9rem}
+#quest-tools .surface,#quest-tools .points-card{padding:16px}
+#quest-tools .section-heading{margin-top:18px}
+#quest-tools .section-heading h2{font-size:1.1rem}
+#quest-tools .reward-grid{grid-template-columns:1fr;gap:10px}
+#quest-tools .reward-card{display:grid;grid-template-columns:44px 1fr;gap:4px 11px;padding:14px}
+#quest-tools .reward-card>*{grid-column:2;margin:0}
+#quest-tools .reward-card .reward-logo{grid-area:1/1/3/2;width:43px;height:43px}
+#quest-tools .reward-card .reward-cost{padding-top:5px}
+#quest-tools .metric{padding:13px;min-width:0}
+#quest-tools .metric strong{font-size:1.08rem}
+#quest-tools .metric-grid{gap:9px}
+#quest-tools .category-bar .row small{font-size:.8rem}
+#quest-tools .points-card p,#quest-tools .points-card .tiny{color:#fff}
+#quest-tools .ask-chips{margin:12px 0 19px}
+#quest-tools .ask-chips button{font-size:.875rem;text-align:left}
+#quest-tools .companion h3{overflow-wrap:anywhere}
+#quest-tools .companion #quest-answers{margin-top:14px}
+#quest-tools .quest-composer,#quest-tools .quest-shortcuts{display:flex;gap:8px;align-items:center}
+#quest-tools .quest-composer>*{margin:8px 0}
+#quest-tools .quest-composer .primary{width:auto}
+#quest-tools .quest-shortcuts>*{margin:0;flex:1;padding:7px}
+#quest-tools .input{font-size:1rem;min-width:0}
+#quest-tools .sandbox label{font-weight:700;font-size:.95rem}
+#quest-tools .sandbox select{margin-bottom:17px}
+#quest-tools .sandbox .row{justify-content:space-between}
+#sim-amount{color:var(--primary);font-weight:800;font-size:1.04rem}
+#sim-value{accent-color:#168b71;width:100%;height:34px;margin:3px 0 0;cursor:ew-resize}
+#quest-tools .sim-result{margin:12px 0 5px;background:var(--mint);border-radius:16px;color:var(--teal);padding:15px}
+#quest-tools .sim-result strong{font-size:1.6rem;display:block;font-weight:800;letter-spacing:-.04em}
+#quest-tools .sim-result small{color:inherit;font-weight:600}
+#quest-tools .sandbox .kv{padding:10px 0;font-size:.9rem}
+#scenario-output p{margin-top:10px}
+#quest-tools .bank-toast{max-width:92%;width:360px}
+@media(prefers-reduced-motion:no-preference){
+ #quest-tools[open]{animation:open-quest-tool .2s ease-out}
+ @keyframes open-quest-tool{from{transform:translateY(30px);opacity:.35}}
+}
+@media(max-width:360px){
+ #quest-tool-body{padding-inline:12px}
+ #quest-tools .metric strong{font-size:.96rem}
+ #quest-tools .surface{padding:12px}
+}

@@ -10,6 +10,10 @@
 <header class="bank-header"><button class="brand" data-route="home" aria-label="Finora home"><img src="bank-favicon.svg" alt="">Finora</button><div id="tools"></div></header>
 <main id="screen" class="bank-screen" tabindex="-1"></main><nav id="bank-nav" class="bank-nav" aria-label="Main navigation"></nav></div>
 <section id="game-shell" class="game-shell" hidden aria-label="Finora Money Quest game"><header class="game-bar"><button id="exit-game" class="icon-button" aria-label="Return to Finora">←</button><div><strong>Money Quest</strong><span>Finora · Demo world</span></div><button class="game-points" id="game-points" aria-label="Quest XP">1,240</button></header><iframe id="quest-frame" title="Finora Money Quest" sandbox="allow-scripts allow-same-origin allow-downloads" src="about:blank"></iframe></section>
+<dialog id="quest-tools" aria-labelledby="quest-tool-name">
+  <header class="quest-tools-head"><button type="button" id="quest-tool-back" class="icon-button" aria-label="Back" hidden></button><strong id="quest-tool-name"></strong><button type="button" class="icon-button" id="quest-tool-close" aria-label="Close tool">×</button></header>
+  <div class="bank-screen" tabindex="-1" id="quest-tool-body"></div>
+</dialog>
 <dialog id="bank-dialog" class="bank-dialog" aria-labelledby="dialog-title"><button class="dialog-close icon-button" aria-label="Close dialog" data-action="close-dialog">×</button><div id="dialog-content"></div></dialog>
 <div id="bank-toast" class="bank-toast" role="status" aria-live="polite"></div></div>
 <noscript>Enable JavaScript to explore this concept demo.</noscript></body></html>

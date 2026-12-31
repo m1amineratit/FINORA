@@ -36,7 +36,7 @@
 
   let route='home',filter='all',hideBalance=false,toastTimer,activeSession='',content={source:'demo',questions:Q.questionSpecs(P)},gameLoaded=false;
   const save=()=>{try{localStorage.setItem(saveKey,JSON.stringify(S));}catch{toast('Progress is available for this session. Browser storage is unavailable.');}};
-  function toast(message){clearTimeout(toastTimer);const el=$('bank-toast');if($('bank-dialog').open)$('bank-dialog').append(el);else document.querySelector('.phone-frame').append(el);el.textContent=message;el.classList.add('visible');toastTimer=setTimeout(()=>el.classList.remove('visible'),3000);}
+  function toast(message){clearTimeout(toastTimer);const el=$('bank-toast');if($('bank-dialog').open)$('bank-dialog').append(el);else if($('quest-tools').open)$('quest-tools').append(el);else document.querySelector('.phone-frame').append(el);el.textContent=message;el.classList.add('visible');toastTimer=setTimeout(()=>el.classList.remove('visible'),3000);}
   const title=(h,p='',back='')=>`${back?`<button class="back-link" data-route="${back}">${icon('back')}Back</button>`:''}<div class="page-title"><h1>${h}</h1>${p?`<p>${p}</p>`:''}</div>`;
   const kv=(key,value)=>`<div class="kv"><span>${key}</span><strong>${value}</strong></div>`;
   const primary=(text,action)=>`<button class="primary" data-action="${action}">${text}</button>`;
@@ -164,16 +164,160 @@ function companion(){
  <details class="surface"><summary>Simulate a monthly change</summary><form id="sim-form"><select aria-label="Scenario" class="input" id="topic">${Object.entries(labels).map(([k,v])=>`<option value="${k}">Reduce ${v} (%)</option>`).join('')}<option value="all">Set aside monthly (AED)</option></select><input class="input" aria-label="Reduction percentage or monthly AED" id="amount" required type="number" min="1" max="100" value="20"><button class="primary">Compare outcomes</button></form></details>
  <div id="answers" aria-live="polite">${cards}</div><button id="next-discovery" class="secondary" data-route="quest">${questSuggestion()}</button><p class="tiny">Your question and relevant demo summaries go to OpenAI. Leave out personal and account details. Your last three questions stay visible in this tab.</p>`
 }
+// Open bank tools over the active town. Only the explicit exit button unloads its iframe.
+const toolsSheet=$('quest-tools'),toolsBody=$('quest-tool-body');
+const trail=[];
+const toolPages={companion:finInTown,simulate:scenario,stats,rewards,complete,transactions,privacy};
+let tool=null;
+function toolLink(id,topic,label){
+ return `<button type="button" class="secondary" data-tool="${id}" data-context="${topic}">${id==='companion'?'<img src="finn.svg" width="30" alt="">':icon('graph')}${label}</button>`;
+}
+function openTool(id,topic=''){
+ if(!activeSession||!Object.hasOwn(toolPages,id))return;
+ if(id==='complete'&&!S.completed)return;
+ if(tool){
+   tool.scroll=toolsBody.scrollTop;
+   if(tool.id==='companion')tool.draft=$('quest-ask').value;
+   const existing=id==='simulate'?trail.findLastIndex(t=>t.id===id&&t.scenario===(topic==='savings'?'all':topic||'coffee')):-1;
+   if(existing>=0){
+     tool=trail[existing];trail.splice(existing);
+     showTool();return;
+   }
+   trail.push(tool);
+   if(trail.length>6)trail.shift();
+ }
+ if(id==='transactions')filter='all';
+ tool={id,topic,scroll:0,percent:20,deposit:500};
+ if(id==='simulate')tool.scenario=topic==='savings'?'all':Object.hasOwn(labels,topic)?topic:'coffee';
+ showTool();
+}
+function showTool(){
+ const {id,topic}=tool;
+ const content=toolPages[id]();
+ toolsBody.innerHTML=`<div class="page ${id}">${content}</div>`;
+ const heading=toolsBody.querySelector('.page-title h1');
+ $('quest-tool-name').textContent=heading?.textContent||'Money Quest';
+ heading?.remove();
+ toolsBody.querySelector('.back-link')?.remove();
+ $('quest-tool-back').hidden=!trail.length;
+ const close=toolsBody.querySelector('[data-route="home"],[data-route="quest"]');
+ if(close){close.removeAttribute('data-route');close.dataset.map='';close.textContent='Back to town';}
+ if(id==='stats'){
+   const actions=document.createElement('div');
+   actions.className='quest-shortcuts';
+   actions.innerHTML=toolLink('companion',topic,'Ask Fin')+toolLink('simulate',topic,'Simulate');
+   toolsBody.querySelector('.page-title').after(actions);
+ }
+ if(id==='simulate')readScenario();
+ if(id==='companion')$('quest-ask').value=tool.draft||'';
+ if(!toolsSheet.open)toolsSheet.showModal();
+ toolsBody.scrollTop=tool.scroll;
+ toolsBody.focus({preventScroll:true});
+}
+function closeTools(toMap=false){
+ if($('bank-dialog').open)$('bank-dialog').close();
+ if(toolsSheet.open)toolsSheet.close();
+ tool=null;trail.length=0;toolsBody.replaceChildren();
+ if(toMap)gameCommand('map');
+}
+function backTool(){
+ if(!trail.length){closeTools();return;}
+ tool=trail.pop();showTool();
+}
+function gameCommand(action){
+ if(activeSession)$('quest-frame').contentWindow.postMessage({type:'finora:command',sessionId:activeSession,action},location.origin);
+}
+$('quest-tool-back').innerHTML=icon('back');
+$('quest-tool-back').onclick=backTool;
+$('quest-tool-close').onclick=()=>closeTools();
+toolsSheet.addEventListener('cancel',e=>{e.preventDefault();backTool()});
+toolsSheet.addEventListener('click',e=>{
+ if(e.target===toolsSheet&&e.clientY<toolsSheet.getBoundingClientRect().top){closeTools();return;}
+ const b=e.target.closest('button');
+ if(!b)return;
+ if(b.hasAttribute('data-map'))closeTools(true);
+ else if(b.hasAttribute('data-resume'))closeTools();
+ else if(b.dataset.tool)openTool(b.dataset.tool,b.dataset.context);
+ else if(b.dataset.route)openTool(b.dataset.route);
+ else if(b.dataset.filter){filter=b.dataset.filter;showTool();}
+ else if(b.dataset.action==='explain-scenario'){
+   const {question,args}=readScenario(),topic=tool.scenario==='all'?'savings':tool.scenario;
+   openTool('companion',topic);ask(question,args);
+ }else if(b.dataset.action==='try-scenario'){
+   commitEvent({event:'activity_completed',activity:'simulation',topic:tool.scenario,answer:readScenario().args[2]});
+   if(S.activities.simulation){b.textContent='Scenario explored · +10 XP';b.disabled=true;}
+ }else if(b.dataset.action==='continue-quest'){
+   closeTools();gameCommand('next');
+ }else return;
+ e.stopPropagation();
+});
+function finInTown(){
+ const subject=labels[tool.topic];
+ const prompts=tool.topic==='savings'?['How much was left after expenses?','What if I set aside AED 500?','Explain my savings rate']:
+ tool.topic==='recurring'?['How much went to recurring bills?','What if I cut recurring expenses by 10%?']:
+ subject?['Compare '+subject.toLowerCase()+' with July','What if I spent 20% less on '+subject.toLowerCase()+'?',
+ ...(tool.topic==='coffee'?['Which coffee shop did I visit most?']:['restaurants','delivery'].includes(tool.topic)?['Compare dining and delivery']:['How much did I spend on '+subject.toLowerCase()+'?'])]:
+ ['Monthly summary','What was my biggest expense?','Compare months','Recurring bills'];
+ const subtitle=subject|| (tool.topic==='savings'?'Savings House':'Money Quest');
+ return title('Ask Fin',subtitle+' · August 2026')+
+ `<div class="ask-chips">${prompts.map(q=>`<button data-ask="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+ <form id="quest-ask-form"><label for="quest-ask" class="input-label">Ask about your spending</label>
+ <div class="quest-composer"><input id="quest-ask" class="input" required maxlength="280" placeholder="${esc(prompts[0])}"><button class="primary" aria-label="Ask Fin">Ask</button></div></form>
+ <p class="tiny">Your question and relevant demo figures go to OpenAI. Leave out personal details.</p>
+ <div id="quest-answers" aria-live="polite">${answerCards()}</div>
+ ${toolLink('simulate',tool.topic,'Try a simulation')}
+ ${S.completed?toolLink('complete','','Review discoveries'):'<button class="primary" data-action="continue-quest">'+questSuggestion()+'</button>'}`;
+}
+function scenario(){
+ const saving=tool.scenario==='all';
+ const limit=saving?Math.max(100,Math.floor(P.surplus/100)):100;
+ return title('What if…','Explore a change without moving money.')+
+ `<section class="surface sandbox">
+ <label for="sim-topic">Scenario</label><select class="input" id="sim-topic">${Object.entries({...labels,all:'Monthly savings goal'}).map(([id,label])=>`<option value="${id}" ${id===tool.scenario?'selected':''}>${id==='all'?label:'Reduce '+label.toLowerCase()}</option>`).join('')}</select>
+ <div class="row"><label for="sim-value">${saving?'Set aside each month':'Spend less by'}</label><output id="sim-amount" for="sim-value"></output></div>
+ <input type="range" id="sim-value" min="1" max="${limit}" value="${saving?Math.min(tool.deposit,limit):tool.percent}">
+ <div class="row tiny"><span>${saving?'AED 1':'1%'}</span><span>${saving?whole(limit*100):'100%'}</span></div>
+ <div id="scenario-output" aria-live="polite"></div></section>
+ ${S.activities.simulation?'<p class="tiny">Simulation mission complete · 10 XP earned</p>':'<button class="primary" data-action="try-scenario">Finish simulation mission · +10 XP</button>'}
+ <button class="secondary" data-action="explain-scenario"><img src="finn.svg" alt="" width="32">Explain this with Fin</button>
+ <button class="secondary" data-resume>Continue your quest</button>`;
+}
+function readScenario(){
+ const saving=tool.scenario==='all',value=Number($('sim-value').value);
+ if(saving)tool.deposit=value;else tool.percent=value;
+ const args=[saving?'save':'cut',tool.scenario,value],{rows}=F.insight(P,...args);
+ $('sim-amount').textContent=saving?whole(value*100):value+'%';
+ $('sim-value').setAttribute('aria-valuetext',$('sim-amount').textContent);
+ $('scenario-output').innerHTML=`<div class="sim-result"><small>${saving?'Deposits after 12 months':'Freed this month'}</small><strong>${money(saving?rows[3][1]:rows[3][1]-P.surplus)}</strong></div>${rows.slice(0,saving?3:4).map(([k,v])=>kv(k,money(v))).join('')}<p class="tiny">${saving?'Assumes equal monthly deposits without interest.':'All other expenses and income stay the same.'}</p>`;
+ return {question:saving?`What if I set aside AED ${value} each month?`:`What if I spent ${value}% less on ${labels[tool.scenario].toLowerCase()}?`,args};
+}
+toolsBody.addEventListener('input',e=>{if(e.target.id==='sim-value')readScenario()});
+toolsBody.addEventListener('change',e=>{
+ if(e.target.id==='sim-topic'){tool.scenario=e.target.value;showTool();$('sim-topic').focus({preventScroll:true});}
+});
+function commitEvent(payload){
+ const result=Q.applyEvent(S,payload,content.questions,P);
+ if(!result.ok)return;
+ save();sendContext();$('game-points').textContent=S.xp.toLocaleString()+' XP';
+ if(payload.event==='quest_completed'){gameCommand('map');openTool('complete');}
+}
+
 async function ask(input,args){
  const question=window.screenFinQuestion(input);
  if(!question){toast('Ask a short spending question without personal details, account numbers or credentials.');return}
  if(turns[0]?.pending){toast('Let Fin finish the current answer first.');return}
+ const caller=tool?.id==='companion'?tool:null;
+ const prior=caller?caller.previous||(caller.topic?{topics:[caller.topic],mode:'review',value:0}:previous||null):previous||null;
  const item={question,pending:true};
  turns=[item,...turns].slice(0,3);
- render();$('answers').scrollIntoView({block:'start'});
+ if(caller){
+   $('quest-ask').value='';caller.draft='';
+   $('quest-answers').innerHTML=answerCards();
+   $('quest-answers').scrollIntoView({block:'start'});
+ }else{render();$('answers').scrollIntoView({block:'start'});}
  try{
    const response=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({question,previous:previous||null}),signal:AbortSignal.timeout(23000)});
+     body:JSON.stringify({question,previous:prior}),signal:AbortSignal.timeout(23000)});
    if(!response.ok)throw Error('unavailable');
    const {answer,source,status,rows,topic,memory}=await response.json();
    if(!['generated','local'].includes(source)||!Array.isArray(rows)||!memory)throw Error('invalid');
@@ -181,7 +325,7 @@ async function ask(input,args){
  }catch{
    // Never pass a calculated chart off as a generated response.
    try{
-     const [action,id,value]=args||offlineChart(question,previous?.topics[0]);
+     const [action,id,value]=args||offlineChart(question,prior?.topics[0]);
      const result=F.insight(P,action,id,value);
      item.rows=result.rows;item.answer=result.note;
      item.memory={topics:[id==='all'?'summary':id],mode:['save','cut'].includes(action)?action:'review',value};
@@ -191,6 +335,13 @@ async function ask(input,args){
  if(turns[0]!==item)return;
  previous=item.memory;
  preferred=item.topic||previous?.topics[0];
+ if(caller)caller.previous=item.memory;
+ if(activeSession)sendContext();
+ if(tool?.id==='companion'){
+   $('quest-answers').innerHTML=answerCards();
+   const next=toolsBody.querySelector('[data-action="continue-quest"]');
+   if(next)next.textContent=questSuggestion();
+ }
  if(route==='companion'){
    $('answers').innerHTML=answerCards();
    $('next-discovery').textContent=questSuggestion();
@@ -216,17 +367,21 @@ function render(){
  finally{launching=false;if(button){button.disabled=false;button.textContent='Play Money Quest';}}
 }
   function sendContext(){if(!activeSession)return;$('quest-frame').contentWindow.postMessage({type:'finora:context',context:{...Q.context(D,P,content,S,activeSession),recommended:Q.recommend(content.questions,S,preferred)?.id,hint:S.read.length>0&&S.answers[S.read.at(-1)]!==content.questions.find(q=>q.id===S.read.at(-1))?.actual}},location.origin);}
-  function exitGame(destination='quest'){$('game-shell').hidden=true;$('bank-app').hidden=false;activeSession='';$('quest-frame').src='about:blank';navigate(destination);}
+  function exitGame(destination='quest'){closeTools();$('game-shell').hidden=true;$('bank-app').hidden=false;activeSession='';$('quest-frame').src='about:blank';navigate(destination);}
   window.addEventListener('message',event=>{
     if(event.origin!==location.origin||event.source!==$('quest-frame').contentWindow||!activeSession)return;
     const m=event.data;if(m?.type==='finora:ready'){gameLoaded=true;sendContext();return;}
     if(m?.sessionId!==activeSession)return;
-    if(m.type==='finora:bank-navigation'){if(['rewards','complete','privacy','stats'].includes(m.route))exitGame(m.route);return;}
-    if(m.type!=='finora:event')return;
-    const result=Q.applyEvent(S,m.payload,content.questions);if(result.ok){save();sendContext();$('game-points').textContent=S.xp.toLocaleString()+' XP';if(m.payload.event==='quest_completed')exitGame('complete');}
+    if(m.type==='finora:bank-navigation'){
+      const topic=Object.hasOwn(labels,m.category)||m.category==='savings'?m.category:'';
+      if(!tool)openTool(m.route,topic);
+      return;
+    }
+    if(m.type!=='finora:event'||!m.payload||typeof m.payload!=='object')return;
+    commitEvent(m.payload);
   });
   $('exit-game').addEventListener('click',()=>exitGame(S.completed?'complete':'quest'));
-  $('game-points').addEventListener('click',()=>exitGame('rewards'));
+  $('game-points').addEventListener('click',()=>openTool('rewards'));
   $('quest-frame').addEventListener('load',()=>{if(activeSession&&!gameLoaded)sendContext();});
   document.addEventListener('input',e=>{
     if(e.target.id!=='day')return;
@@ -249,7 +404,7 @@ function render(){
     if(b.dataset.evidence){evidence(b.dataset.evidence);return;}
 
     if(b.dataset.reward){rewardDetail(b.dataset.reward);return;}
-    if(b.dataset.redeem){const r=Q.redeem(S,b.dataset.redeem);if(r.ok){save();render();rewardDetail(r.id);}return;}
+    if(b.dataset.redeem){const r=Q.redeem(S,b.dataset.redeem);if(r.ok){save();if(tool){tool.scroll=toolsBody.scrollTop;showTool();sendContext();}else render();rewardDetail(r.id);}return;}
     const a=b.dataset.action;
     if(a==='close-dialog')$('bank-dialog').close();
     if(a==='hide-balance'){hideBalance=!hideBalance;render();}
@@ -262,7 +417,8 @@ function render(){
     if(a==='reset')dialog('Reset demo progress?',`<p>This restores 1,240 XP and clears discoveries and demo vouchers on this device. The fictional ledger stays the same.</p>${primary('Reset demo','confirm-reset')}<button class="secondary" data-action="close-dialog">Keep my progress</button>`,'settings');
     if(a==='confirm-reset'){turns=[];previous=preferred=null;S=Q.fresh();save();$('bank-dialog').close();render();toast('Demo progress reset.');}
   });
-  document.addEventListener('submit',event=>{event.preventDefault();if(event.target.id==='ask-form')return ask($('ask').value);
+  document.addEventListener('submit',event=>{event.preventDefault();if(event.target.id==='quest-ask-form')return ask($('quest-ask').value);
+if(event.target.id==='ask-form')return ask($('ask').value);
 if(event.target.id==='sim-form'){const id=$('topic').value,n=Number($('amount').value);return ask(id==='all'?'Set aside AED '+n:'Reduce '+labels[id]+' by '+n+'%',[id==='all'?'save':'cut',id,n])}
 });
   window.addEventListener('popstate',()=>{if(activeSession)exitGame('quest');route=Object.hasOwn(routes,location.hash.slice(1))?location.hash.slice(1):'home';render();$('screen').scrollTop=0;});

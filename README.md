@@ -20,7 +20,7 @@ The demo uses 48 fictional transactions from August 2026. No sign-in or bank con
 1. On **Home**, select **Play Money Quest** and visit the **Coffee Shop**.
 2. Guess the monthly total. Select **See all 17 transactions** to review the purchases behind the answer.
 3. Choose **I see the pattern** and follow **Next discovery** through food delivery and dining. Finish the path to unlock a badge and demo offers in **Rewards**.
-4. Open [Companion](https://little-town-game.amineratit6.chatgpt.site/#companion), select **Coffee spending**, then ask *What if I cut it by 20%?* Check the result in **Simulate a monthly change**.
+4. Return to the Coffee Shop. Tap **Simulate**, adjust the slider and choose **Explain this with Fin**. You can also ask a follow-up from [Companion](https://little-town-game.amineratit6.chatgpt.site/#companion) in the banking demo.
 
 <details>
 <summary>Reveal the coffee total and the simulation</summary>
@@ -40,17 +40,21 @@ The simulation leaves the ledger, XP and reward eligibility unchanged.
 
 ## Explore the town
 
+The bank dashboard remains the starting screen. Inside Money Quest, tap **Ask Fin** beside the monthly total or open it from a building for questions about that location. Insights, simulations, rewards and results open over the same map. Close the tool to return to your current discovery.
+
 | Location | What you can discover |
 | --- | --- |
 | Money Hub | Monthly income, expenses, purchase count and surplus |
 | Coffee Shop | How repeated purchases add up |
 | Restaurant | The difference between ordering delivery and dining out |
-| Market | Grocery spending and the transactions behind it |
+| Market | Grocery and shopping totals, July comparisons and transaction evidence |
 | Academy | Personalized questions, short explanations and learning quizzes |
-| Savings House | How much income remained after expenses |
+| Savings House | Monthly surplus and a simulation of 12 equal savings deposits |
 | Rewards | Offers unlocked by completing discoveries |
 
 Each prediction earns 25 XP, each reflection earns 15 XP, and finishing the path earns 50 XP. That adds up to **170 XP**, plus 5 XP for each first visit. Correct and incorrect predictions earn the same amount. XP has no cash value. All offers and coupon codes are illustrative.
+
+Five optional activities in **Missions** pay 10 XP each, once per activity. Compare delivery and dining, identify the largest discretionary category, count recurring expenses, complete a simulation or answer an Academy quiz. These activities leave the original coupon conditions unchanged. The bank and game use the same XP, badge and coupon records.
 
 Progress is saved in the current browser. For a fresh walkthrough, open **Profile → Settings → Reset demo progress**.
 

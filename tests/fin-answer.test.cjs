@@ -91,3 +91,34 @@ test('one concurrent request per key, bounded requests on the public demo, cache
  assert.equal((await run(cache,post('Coffee'),f)).cache,'hit');
  assert.equal(calls,1);
 });
+
+test('building context resolves follow-ups and private merchant names stay outside generated inputs',async t=>{
+ const prior={topics:['coffee'],mode:'review',value:0};
+ const cache=dbCache(t);
+ const q='Which coffee shop did I visit most?';
+ for(const input of [q,'Which place did I visit most?','Which coffee merchant did I visit most?']){
+   const prepared=Fin.prepare(input,profile,prior);
+   assert.equal(prepared.input.verified.top_visits,'7');
+   assert.doesNotMatch(JSON.stringify(prepared.input),/Starbucks|Costa Coffee|evidenceIds|aug-/);
+ }
+ const generated=await run(cache,post(q,prior),async(url,options)=>{
+   assert.doesNotMatch(options.body,/Starbucks|Costa Coffee|evidenceIds|aug-/);
+   return response('You visited {{top_place}} most often, with {{top_visits}} purchases.');
+ });
+ assert.equal(generated.source,'generated');
+ assert.match(generated.answer,/Starbucks.*7/);
+ assert.equal((await run(cache,post(q,prior),async()=>assert.fail())).cache,'hit');
+ const fallback=await run(null,post(q,prior),async()=>assert.fail());
+ assert.equal(fallback.source,'local');
+ assert.match(fallback.answer,/Starbucks.*7/);
+ assert.equal(Fin.prepare('Did I spend more than in July?',profile,prior).input.verified.coffee_delta,'AED 115');
+});
+test('simulator explanations use the same financial engine for every supported scenario',()=>{
+ const engine=require('../bank-engine.js');
+ for(const topic of ['coffee','delivery','restaurants','groceries','shopping','transport','entertainment','recurring']){
+   const label=topic==='recurring'?'recurring expenses':profile.categories[topic].name;
+   const prepared=Fin.prepare('What if I spent 21% less on '+label+'?',profile,{topics:[topic],mode:'review',value:0});
+   assert.deepEqual(prepared.rows,engine.insight(profile,'cut',topic,21).rows);
+ }
+ assert.deepEqual(Fin.prepare('What if I set aside AED 500 each month?',profile).rows,engine.insight(profile,'save','all',500).rows);
+});

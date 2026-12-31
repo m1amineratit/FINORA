@@ -52,3 +52,49 @@ test('game contract carries exact banking totals separately from map code',()=>{
 });
 
 test('legacy saves preserve discoveries and migrate XP without buying benefits',()=>{const old={...Q.fresh(),version:1,xp:600,points:900,redemptions:[{id:'vox',code:'old'}]};const next=Q.restore(old);assert.equal(next.xp,1240);assert.equal(next.version,2);assert.equal(next.points,undefined);assert.equal(next.legacyRedemptions.length,1);assert.equal(next.redemptions.length,0);assert.equal(Q.restore(next).xp,1240);});
+
+test('bonus missions derive correct choices from the ledger and pay once for any guess',()=>{
+ const missions=Q.challenges(P);
+ assert.deepEqual(missions.map(m=>m.correct),['delivery','delivery','5']);
+ const changed=structuredClone(P);
+ changed.categories.restaurants.amount=changed.categories.delivery.amount+1;
+ changed.recurring.pop();
+ assert.deepEqual(Q.challenges(changed).map(m=>m.correct),['restaurants','restaurants','4']);
+ const s=Q.restore({version:2,xp:1240});
+ for(const mission of missions){
+   const e={event:'activity_completed',activity:mission.id,answer:mission.choices.find(c=>c.id!==mission.correct).id};
+   assert.equal(Q.applyEvent(s,{...e,answer:'bogus'},questions,P).ok,false);
+   assert.equal(Q.applyEvent(s,e,questions,P).xp,10);
+   assert.equal(Q.applyEvent(Q.restore(JSON.parse(JSON.stringify(s))),e,questions,P).ok,false);
+ }
+ assert.equal(s.xp,1270);
+ assert.equal(Q.redeem(s,'quest-discovery').ok,false);
+});
+test('simulation and quiz XP are independent of amounts, grades and repeat plays',()=>{
+ for(const answer of [1,21,100]){
+   const s=Q.fresh(),sim={event:'activity_completed',activity:'simulation',topic:'coffee',answer};
+   assert.equal(Q.applyEvent(s,{...sim,answer:101},questions,P).ok,false);
+   assert.equal(Q.applyEvent(s,{...sim,topic:'anything'},questions,P).ok,false);
+   assert.equal(Q.applyEvent(s,sim,questions,P).xp,10);
+   assert.equal(Q.applyEvent(s,{...sim,topic:'all',answer:500},questions,P).ok,false);
+   const quiz={event:'activity_completed',activity:'quiz',question_id:questions[0].id,answer:1};
+   assert.equal(Q.applyEvent(s,{...quiz,answer:10},questions,P).ok,false);
+   assert.equal(Q.applyEvent(s,quiz,questions,P).xp,10);
+   assert.equal(Q.applyEvent(s,{...quiz,answer:0},questions,P).ok,false);
+   assert.equal(s.xp,1260);
+   assert.deepEqual(s.read,[]);
+ }
+});
+test('bank and town share unlocked coupons without duplicating a claim or reducing XP',()=>{
+ const s=Q.fresh(),q=questions[0];
+ const context=()=>Q.context(D,P,{questions},s,'demo');
+ assert.equal(context().unclaimed,0);
+ Q.applyEvent(s,{event:'question_answered',question_id:q.id,answer:q.choices[0]},questions);
+ Q.applyEvent(s,{event:'learning_card_viewed',question_id:q.id},questions);
+ assert.equal(context().unclaimed,1);
+ const xp=s.xp;
+ assert.ok(Q.redeem(s,'quest-discovery').ok);
+ assert.equal(context().unclaimed,0);
+ assert.equal(context().player.xp,xp);
+ assert.equal(Q.redeem(Q.restore(s),'quest-discovery').ok,false);
+});
